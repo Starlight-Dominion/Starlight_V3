@@ -73,7 +73,7 @@ class AuthController extends BaseController
                 $request->username,
                 $request->email,
                 $request->password,
-                $request->dominion_name,
+                $request->username, // Use username as the dominion_name!
                 $request->race
             );
 

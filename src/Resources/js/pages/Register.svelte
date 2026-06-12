@@ -8,10 +8,8 @@
     let formData = $state({
         username: '',
         email: '',
-        dominion_name: '',
         race: 'Human',
-        password: '',
-        password_confirmation: ''
+        password: ''
     });
 
     let loading = $state(false);
@@ -77,10 +75,6 @@
                     <input id="register-username" type="text" name="username" bind:value={formData.username} class="input-terminal" required />
                 </div>
                 <div class="space-y-1">
-                    <label for="register-dominion-name" class="text-[9px] font-black text-cyan-800 uppercase tracking-[2px] ml-2">Dominion Designation</label>
-                    <input id="register-dominion-name" type="text" name="dominion_name" bind:value={formData.dominion_name} class="input-terminal" required />
-                </div>
-                <div class="space-y-1">
                     <label for="register-race" class="text-[9px] font-black text-cyan-800 uppercase tracking-[2px] ml-2">Evolutionary Strain</label>
                     <div class="relative">
                         <select id="register-race" name="race" bind:value={formData.race} class="input-terminal appearance-none cursor-pointer">
@@ -92,15 +86,9 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-4">
-                    <div class="space-y-1">
-                        <label for="register-password" class="text-[9px] font-black text-cyan-800 uppercase tracking-[2px] ml-2">Cipher</label>
-                        <input id="register-password" type="password" name="password" bind:value={formData.password} class="input-terminal" required />
-                    </div>
-                    <div class="space-y-1">
-                        <label for="register-password-confirmation" class="text-[9px] font-black text-cyan-800 uppercase tracking-[2px] ml-2">Verify</label>
-                        <input id="register-password-confirmation" type="password" name="password_confirmation" bind:value={formData.password_confirmation} class="input-terminal" required />
-                    </div>
+                <div class="space-y-1">
+                    <label for="register-password" class="text-[9px] font-black text-cyan-800 uppercase tracking-[2px] ml-2">Cipher</label>
+                    <input id="register-password" type="password" name="password" bind:value={formData.password} class="input-terminal" required />
                 </div>
 
                 <button type="submit" class="w-full bg-cyan-700/50 hover:bg-cyan-600 border border-cyan-500/50 text-white font-title font-black py-5 mt-4 rounded-xl uppercase tracking-[4px] transition-all disabled:opacity-50" disabled={loading}>

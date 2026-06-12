@@ -15,8 +15,6 @@
         username: '',
         email: '',
         password: '',
-        password_confirmation: '',
-        dominion_name: '',
         race: 'Human'
     });
 
@@ -32,8 +30,6 @@
 
         if (authTab === 'register') {
             submission.append('email', formData.email);
-            submission.append('dominion_name', formData.dominion_name);
-            submission.append('password_confirmation', formData.password_confirmation);
             submission.append('race', formData.race);
         }
 
@@ -131,14 +127,10 @@
                         {:else}
                             <input type="email" bind:value={formData.email} class="input-terminal" placeholder="RELAY@STARNET.IO" required />
                             <input type="text" bind:value={formData.username} class="input-terminal" placeholder="COMMANDER_NAME" required />
-                            <input type="text" bind:value={formData.dominion_name} class="input-terminal" placeholder="SECTOR_NAME" required />
                             <select bind:value={formData.race} class="input-terminal appearance-none cursor-pointer">
                                 {#each raceOptions as race}<option value={race}>{race}</option>{/each}
                             </select>
-                            <div class="grid grid-cols-2 gap-4">
-                                <input type="password" bind:value={formData.password} class="input-terminal" placeholder="CODE" required />
-                                <input type="password" bind:value={formData.password_confirmation} class="input-terminal" placeholder="CODE" required />
-                            </div>
+                            <input type="password" bind:value={formData.password} class="input-terminal" placeholder="CODE" required />
                         {/if}
                         <button type="submit" class="w-full bg-cyan-700/50 hover:bg-cyan-600 border border-cyan-500/50 text-white font-title font-black py-5 rounded-lg uppercase tracking-[4px]" disabled={loading}>
                             {loading ? 'LINKING...' : 'INITIALIZE'}
