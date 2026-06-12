@@ -43,6 +43,10 @@ class AuthController extends BaseController
                     throw new \Exception('Commander in stasis until ' . $user->stasis_until->format('Y-m-d H:i:s T'));
                 }
 
+                // Security Hardening: Regenerate session and rotate CSRF token
+                session_regenerate_id(true);
+                \sdo\Infrastructure\Csrf::regenerate();
+
                 $_SESSION['user_id'] = $user->id;
                 $_SESSION['username'] = $user->username;
                 

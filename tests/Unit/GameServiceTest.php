@@ -40,6 +40,7 @@ class GameServiceTest extends TestCase
             $table->string('name');
             $table->integer('credits')->default(0);
             $table->integer('xp')->default(0);
+            $table->integer('charisma_points')->default(0);
         });
 
         Capsule::schema()->create('units', function ($table) {
@@ -72,7 +73,12 @@ class GameServiceTest extends TestCase
     public function testIncomeBreakdownCalculation(): void
     {
         $configMock = $this->createMock(ConfigService::class);
-        $configMock->method('get')->willReturn(100); 
+        $configMock->method('get')->willReturnCallback(function (string $key, $default = null) {
+            if ($key === 'baseline_credits_per_tick') {
+                return 5000;
+            }
+            return $default;
+        }); 
         
         $service = new GameService(
             $configMock,
@@ -85,14 +91,15 @@ class GameServiceTest extends TestCase
         // 1. Setup Dominion
         $domId = Capsule::table('dominions')->insertGetId([
             'user_id' => 1,
-            'name' => 'Test Sector'
+            'name' => 'Test Sector',
+            'charisma_points' => 0
         ]);
 
         // 2. Setup Units with production
         $unitId = Capsule::table('units')->insertGetId([
             'slug' => 'workers',
             'name' => 'Utility Workers',
-            'production_credits' => 10
+            'production_credits' => 50
         ]);
 
         Capsule::table('dominion_manpower')->insert([
@@ -114,7 +121,7 @@ class GameServiceTest extends TestCase
             'buff_economy' => 20
         ]);
 
-        // Calculation: (Base 5000 + (5 workers * 50 Legacy CP)) * 1.2 Multiplier = 5250 * 1.2 = 6300
+        // Calculation: (Base 5000 + (5 workers * 50 CP)) * 1.2 Multiplier = 5250 * 1.2 = 6300
         
         $breakdown = $service->getIncomeBreakdown((int)$domId);
         

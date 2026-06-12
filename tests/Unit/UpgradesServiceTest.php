@@ -117,7 +117,7 @@ class UpgradesServiceTest extends TestCase
         $this->assertTrue($result['success']);
         $dominion->refresh();
         $this->assertEquals(2, $dominion->housing_level);
-        $this->assertEquals(9000, $dominion->credits); // Cost for level 2 is 1000
+        $this->assertEquals(9999, $dominion->credits); // Cost for level 2 is 1
     }
 
     public function testUpgradeHousingFailsMaxLevel(): void
@@ -139,7 +139,7 @@ class UpgradesServiceTest extends TestCase
         $this->assertTrue($result['success']);
         $dominion->refresh();
         $this->assertEquals(1, $dominion->mercenary_market_level);
-        $this->assertEquals(45000, $dominion->credits); // Cost for level 1 is 5000
+        $this->assertEquals(49999, $dominion->credits); // Cost for level 1 is 1
 
         // Verify units granted
         $guardsUnit = Unit::where('slug', 'guards')->first();

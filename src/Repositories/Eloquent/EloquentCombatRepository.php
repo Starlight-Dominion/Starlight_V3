@@ -64,4 +64,20 @@ class EloquentCombatRepository implements CombatRepositoryInterface
             ->where('battle_time', '>=', date('Y-m-d H:i:s', strtotime("-$hours hours")))
             ->count();
     }
+
+    public function countWins(int $kingdomId): int
+    {
+        return Capsule::table('battle_logs')
+            ->where('attacker_id', $kingdomId)
+            ->whereRaw('attacker_damage > defender_damage')
+            ->count();
+    }
+
+    public function countLosses(int $kingdomId): int
+    {
+        return Capsule::table('battle_logs')
+            ->where('defender_id', $kingdomId)
+            ->whereRaw('attacker_damage > defender_damage')
+            ->count();
+    }
 }

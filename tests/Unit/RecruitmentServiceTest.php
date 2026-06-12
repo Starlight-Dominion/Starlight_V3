@@ -10,12 +10,14 @@ use sdo\Services\RecruitmentService;
 use sdo\Services\ConfigService;
 use sdo\Services\LogService;
 use Illuminate\Database\Capsule\Manager as Capsule;
+use Predis\Client as Redis;
 
 class RecruitmentServiceTest extends TestCase
 {
     private RecruitmentService $service;
     private $configMock;
     private $logMock;
+    private $redisMock;
 
     protected function setUp(): void
     {
@@ -70,8 +72,12 @@ class RecruitmentServiceTest extends TestCase
 
         $this->configMock = $this->createMock(ConfigService::class);
         $this->logMock = $this->createMock(LogService::class);
+        $this->redisMock = $this->createMock(Redis::class);
+        $this->redisMock->method('executeRaw')->willReturn(null);
+
         $this->service = new RecruitmentService(
-            $this->configMock ?? $this->createMock(\sdo\Services\ConfigService::class),
+            $this->configMock,
+            $this->redisMock,
             new \sdo\Repositories\Eloquent\EloquentDominionRepository(),
             new \sdo\Repositories\Eloquent\EloquentRecruitmentRepository(),
             new \sdo\Repositories\Eloquent\EloquentRecruitmentLogRepository(),

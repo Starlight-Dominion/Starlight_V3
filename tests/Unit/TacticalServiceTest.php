@@ -34,7 +34,8 @@ class TacticalServiceTest extends TestCase
             new \sdo\Repositories\Eloquent\EloquentDominionRepository(),
             new \sdo\Repositories\Eloquent\EloquentManpowerRepository(),
             new \sdo\Repositories\Eloquent\EloquentDominionStructureRepository(),
-            new \sdo\Repositories\Eloquent\EloquentDominionArmoryRepository()
+            new \sdo\Repositories\Eloquent\EloquentDominionArmoryRepository(),
+            new \sdo\Repositories\Eloquent\EloquentUnitRepository()
         );
     }
 

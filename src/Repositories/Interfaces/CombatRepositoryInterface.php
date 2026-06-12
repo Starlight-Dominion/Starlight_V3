@@ -11,4 +11,6 @@ interface CombatRepositoryInterface
     public function findLogById(int $id): ?object;
     public function countRecentBattles(int $hours): int;
     public function countRecentBattlesBetween(int $attackerId, int $defenderId, int $hours): int;
+    public function countWins(int $kingdomId): int;
+    public function countLosses(int $kingdomId): int;
 }

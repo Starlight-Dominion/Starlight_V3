@@ -8,6 +8,8 @@ use sdo\Repositories\Interfaces\DominionRepositoryInterface;
 use sdo\Repositories\Interfaces\ManpowerRepositoryInterface;
 use sdo\Repositories\Interfaces\DominionStructureRepositoryInterface;
 use sdo\Repositories\Interfaces\DominionArmoryRepositoryInterface;
+use sdo\Repositories\Interfaces\UnitRepositoryInterface;
+use Illuminate\Support\Collection;
 
 class TacticalService
 {
@@ -15,7 +17,8 @@ class TacticalService
         private DominionRepositoryInterface $dominionRepository,
         private ManpowerRepositoryInterface $manpowerRepository,
         private DominionStructureRepositoryInterface $dominionStructureRepository,
-        private DominionArmoryRepositoryInterface $dominionArmoryRepository
+        private DominionArmoryRepositoryInterface $dominionArmoryRepository,
+        private UnitRepositoryInterface $unitRepository
     ) {}
 
     public function calculateTacticalRatings(int $dominionId): array
@@ -29,10 +32,10 @@ class TacticalService
         // Attribute Multipliers (1% per point)
         $strengthBonus = 1 + ($dom->strength_points * 0.01);
         $constitutionBonus = 1 + ($dom->constitution_points * 0.01);
-        $dexterityBonus = 1 + ($dom->dexterity_points * 0.01); // Keeping for consistency
-        $charismaBonus = 1 + ($dom->charisma_points * 0.01); // Mapping to defense in legacy? No, charisma is for economy/discount.
+        $dexterityBonus = 1 + ($dom->dexterity_points * 0.01);
+        $charismaBonus = 1 + ($dom->charisma_points * 0.01);
 
-        // Structural Multipliers (Legacy style: 1 + buff/100)
+        // Structural Multipliers
         $buffs = $this->dominionStructureRepository->sumMultipleStructureLevelBuffs($dominionId, [
             'off' => 'buff_offense',
             'def' => 'buff_defense'
@@ -41,22 +44,41 @@ class TacticalService
         $offenseMult = 1 + (($buffs['off'] ?? 0) / 100.0);
         $defenseMult = 1 + (($buffs['def'] ?? 0) / 100.0);
 
-        /**
-         * Legacy Combat Formulas:
-         * offensePower = soldiers * 10 * strengthBonus * offenseMult
-         * defenseRating = guards * 10 * constitutionBonus * defenseMult
-         * spyOffense = spies * 10 * strengthBonus * offenseMult
-         * sentryDefense = sentries * 10 * defenseMult
-         */
         $soldiers = (int)($manpowerMap['soldiers'] ?? 0);
         $guards = (int)($manpowerMap['guards'] ?? 0);
         $spies = (int)($manpowerMap['spies'] ?? 0);
         $sentries = (int)($manpowerMap['sentries'] ?? 0);
 
-        $offensePower = (int)floor($soldiers * 10 * $strengthBonus * $offenseMult);
-        $defenseRating = (int)floor($guards * 10 * $constitutionBonus * $defenseMult);
-        $spyOffense = (int)floor($spies * 10 * $dexterityBonus * $offenseMult);
-        $sentryDefense = (int)floor($sentries * 10 * $charismaBonus * $defenseMult);
+        // Load unit models for base stats
+        $units = $this->unitRepository->all()->keyBy('slug');
+
+        $soldierBaseOffense = $units['soldiers']?->power_offense ?? 10;
+        $guardBaseDefense = $units['guards']?->power_defense ?? 10;
+        
+        // Espionage units fallback to 10 if database contains 0 or null
+        $spyBaseOffense = isset($units['spies']) && $units['spies']->power_spy_offense > 0 
+            ? $units['spies']->power_spy_offense 
+            : 10;
+        $sentryBaseDefense = isset($units['sentries']) && $units['sentries']->power_spy_defense > 0 
+            ? $units['sentries']->power_spy_defense 
+            : 10;
+
+        // Fetch equipped armory items by unit type
+        $soldiersEquipped = $this->dominionArmoryRepository->getEquippedItemsByType($dominionId, 'soldiers');
+        $guardsEquipped = $this->dominionArmoryRepository->getEquippedItemsByType($dominionId, 'guards');
+        $spiesEquipped = $this->dominionArmoryRepository->getEquippedItemsByType($dominionId, 'spies');
+        $sentriesEquipped = $this->dominionArmoryRepository->getEquippedItemsByType($dominionId, 'sentries');
+
+        // Apply 1:1 Unit-to-Item Math
+        $soldiersBasePower = ($soldiers * $soldierBaseOffense) + $this->calculateGearBonus($soldiers, $soldiersEquipped, 'attack_bonus');
+        $guardsBasePower = ($guards * $guardBaseDefense) + $this->calculateGearBonus($guards, $guardsEquipped, 'defense_bonus');
+        $spyBasePower = ($spies * $spyBaseOffense) + $this->calculateGearBonus($spies, $spiesEquipped, 'attack_bonus');
+        $sentryBasePower = ($sentries * $sentryBaseDefense) + $this->calculateGearBonus($sentries, $sentriesEquipped, 'defense_bonus');
+
+        $offensePower = (int)floor($soldiersBasePower * $strengthBonus * $offenseMult);
+        $defenseRating = (int)floor($guardsBasePower * $constitutionBonus * $defenseMult);
+        $spyOffense = (int)floor($spyBasePower * $dexterityBonus * $offenseMult);
+        $sentryDefense = (int)floor($sentryBasePower * $charismaBonus * $defenseMult);
 
         return [
             'offense' => $offensePower,
@@ -91,5 +113,17 @@ class TacticalService
             'manpower' => $manpowerDetails,
             'foundation' => ['hp' => $dom->foundation_hp, 'max_hp' => $dom->foundation_max_hp]
         ];
+    }
+
+    private function calculateGearBonus(int $unitCount, Collection $equippedItems, string $bonusField): int
+    {
+        $totalBonus = 0;
+        foreach ($equippedItems as $equippedItem) {
+            $qty = (int)($equippedItem->quantity ?? 0);
+            $bonusVal = (int)($equippedItem->item->$bonusField ?? 0);
+            $effectiveQty = min($unitCount, $qty);
+            $totalBonus += $effectiveQty * $bonusVal;
+        }
+        return $totalBonus;
     }
 }

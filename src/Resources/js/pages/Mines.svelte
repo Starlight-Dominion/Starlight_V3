@@ -81,6 +81,39 @@
             </div>
         {/if}
 
+        <!-- Demobilization Stasis (Held Citizens) Panel -->
+        {#if game.user?.dominion?.held_citizens > 0}
+            <div in:slide class="bg-gray-900/60 border border-yellow-500/20 rounded-lg p-6 backdrop-blur-md space-y-4">
+                <div class="flex items-center justify-between border-b border-white/5 pb-2">
+                    <h3 class="font-title text-yellow-500 flex items-center uppercase text-[10px] font-black tracking-[2px]">
+                        <span class="w-1.5 h-1.5 bg-yellow-500 rounded-full mr-2 shadow-[0_0_5px_#ffbb00]"></span>
+                        Demobilization Stasis
+                    </h3>
+                </div>
+                <div class="grid grid-cols-2 gap-4 text-[11px] font-mono">
+                    <div class="space-y-1">
+                        <span class="text-[8px] font-black text-gray-500 uppercase tracking-widest block">Held Citizens</span>
+                        <span class="text-xl font-bold text-yellow-400">{formatNumber(game.user.dominion.held_citizens)}</span>
+                    </div>
+                    <div class="space-y-1 text-right">
+                        <span class="text-[8px] font-black text-gray-500 uppercase tracking-widest block">Reintegration Status</span>
+                        {#if game.user.held_citizens_stasis_remaining > 0}
+                            <span class="text-sm font-bold text-white">
+                                {Math.floor(game.user.held_citizens_stasis_remaining / 60)}m {game.user.held_citizens_stasis_remaining % 60}s
+                            </span>
+                        {:else}
+                            <span class="text-xs font-bold text-emerald-400 uppercase tracking-wider block animate-pulse">Ready for Reintegration</span>
+                        {/if}
+                    </div>
+                </div>
+                {#if game.user.held_citizens_stasis_remaining <= 0}
+                    <div class="pt-2 text-center border-t border-white/5 animate-pulse">
+                        <p class="text-[8px] text-gray-400 uppercase tracking-widest italic">Refresh this page to reintegrate held citizens into your civilian workforce.</p>
+                    </div>
+                {/if}
+            </div>
+        {/if}
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             
             <!-- Workforce Panel -->

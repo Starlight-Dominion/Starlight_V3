@@ -50,6 +50,7 @@ return function (RouteCollector $r) {
     // Recruitment Routes
     $r->addRoute('GET', '/combat/recruit', [\sdo\Controllers\RecruitmentController::class, 'index']);
     $r->addRoute('POST', '/combat/recruit/click', [\sdo\Controllers\RecruitmentController::class, 'click']);
+    $r->addRoute('POST', '/combat/recruit/start', [\sdo\Controllers\RecruitmentController::class, 'start']);
 
     // Alliance Routes
     $r->addRoute('GET', '/alliance', [\sdo\Controllers\AllianceController::class, 'hubPage']);
@@ -156,6 +157,4 @@ return function (RouteCollector $r) {
     $r->addRoute('POST', '/settings/avatar', [\sdo\Controllers\SettingsController::class, 'updateAvatar']);
     $r->addRoute('POST', '/settings/api/apply', [\sdo\Controllers\SettingsController::class, 'applyForApi']);
     $r->addRoute('POST', '/settings/discord/link-code', [\sdo\Controllers\SettingsController::class, 'createDiscordLinkCode']);
-
-    
 };

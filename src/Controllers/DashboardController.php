@@ -8,6 +8,7 @@ use sdo\Services\AdvisorService;
 use sdo\Services\AuthService;
 use sdo\Services\TacticalService;
 use sdo\Services\ConfigService;
+use sdo\Repositories\Interfaces\CombatRepositoryInterface;
 
 class DashboardController extends BaseController
 {
@@ -16,7 +17,8 @@ class DashboardController extends BaseController
         AdvisorService $advisorService,
         ConfigService $configService,
         AuthService $authService,
-        private TacticalService $tacticalService
+        private TacticalService $tacticalService,
+        private CombatRepositoryInterface $combatRepository
     ) {
         parent::__construct($gameService, $advisorService, $configService, $authService);
     }
@@ -37,13 +39,9 @@ class DashboardController extends BaseController
         $incomeBreakdown = $this->gameService->getIncomeBreakdown($dominion->id);
         $tactical = $this->tacticalService->getTacticalOverview($dominion->id);
 
-        // Fetch wins/losses
-        $wins = \sdo\Models\BattleLog::where('attacker_id', $dominion->id)
-            ->whereRaw('attacker_damage > defender_damage')
-            ->count();
-        $losses = \sdo\Models\BattleLog::where('defender_id', $dominion->id)
-            ->whereRaw('attacker_damage > defender_damage')
-            ->count();
+        // Fetch wins/losses via CombatRepository
+        $wins = $this->combatRepository->countWins($dominion->id);
+        $losses = $this->combatRepository->countLosses($dominion->id);
 
         // Calculate Net Worth (Simplified Legacy Style)
         // NW = (Credits + Banked) + (Units * 50) + (XP * 10)

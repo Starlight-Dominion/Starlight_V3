@@ -97,13 +97,22 @@ class BattlefieldService
             $ratio = $ea / max(1.0, $ed);
             $attackerWins = ($ratio >= $underdogMinRatio);
 
-            // 3. Casualties
+            // 3. Combat Casualties for Defender
             $guardsLost = 0;
             if ($defGuards > $guardFloor) {
                 $killFrac = (0.08 + 0.07 * max(0.0, min(1.0, $ratio - 1.0))) * (1 + 0.2 * ($turnsMult - 1.0));
                 if (!$attackerWins) $killFrac *= 0.5;
                 $guardsLost = min((int)floor($defGuards * $killFrac), $defGuards - $guardFloor);
             }
+
+            // 3.5 Combat Casualties for Attacker (Resolving risk-free attacking exploit)
+            if ($attackerWins) {
+                $atkLossPct = 0.02 + 0.03 * max(0.0, min(1.0, 1.0 / max(0.1, $ratio)));
+            } else {
+                $atkLossPct = 0.08 + 0.07 * max(0.0, min(1.0, 1.0 / max(0.1, $ratio)));
+            }
+            $combatLoss = (int)floor($atkSoldiers * $atkLossPct * (1 + 0.1 * ($turnsMult - 1.0)));
+            $totalAtkLoss = min($atkSoldiers, $combatLoss + $fatigueLoss);
 
             // 4. Plunder
             $stolen = 0;
@@ -127,7 +136,7 @@ class BattlefieldService
                 'credits' => $defDom->credits - $stolen
             ]);
 
-            $this->deductUnits($attackerId, 'soldiers', $fatigueLoss);
+            $this->deductUnits($attackerId, 'soldiers', $totalAtkLoss);
             $this->deductUnits($targetId, 'guards', $guardsLost);
 
             $logId = $this->combatRepository->logBattle([
@@ -142,7 +151,7 @@ class BattlefieldService
                 'defender_damage' => (int)$ed,
                 'attacker_xp_gained' => $xpGained,
                 'guards_lost' => $guardsLost,
-                'attacker_soldiers_lost' => $fatigueLoss,
+                'attacker_soldiers_lost' => $totalAtkLoss,
                 'loot_factor' => $lootFactor,
                 'battle_time' => (new DateTime())->format('Y-m-d H:i:s')
             ]);

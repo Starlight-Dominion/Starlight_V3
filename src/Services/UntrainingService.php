@@ -85,7 +85,7 @@ class UntrainingService
     }
 
     /**
-     * Release held citizens back into the pool
+     * Release held citizens back into the pool, enforcing hold duration stasis.
      */
     public function releaseHeldCitizens(int $dominionId): array
     {
@@ -99,6 +99,16 @@ class UntrainingService
 
         if ($heldCitizens === 0) {
             return ['success' => true, 'message' => 'No citizens held to release.',];
+        }
+
+        // Security: Enforce demobilization stasis lock duration
+        $holdRemaining = $this->getHoldTimeRemaining($dominionId);
+        if ($holdRemaining !== null && $holdRemaining > 0) {
+            return [
+                'success' => false,
+                'message' => "Citizens are still undergoing demobilization stasis. {$holdRemaining} seconds remaining.",
+                'cool_down' => $holdRemaining,
+            ];
         }
 
         $this->dominionRepository->update($dominionId, [
@@ -146,17 +156,17 @@ class UntrainingService
                 ];
             }
 
-            // Calculate rewards
+            // Calculate rewards: Cap civilian returns to trained cost to stop infinite loops
             $rewardCredits = $this->calculateUntrainingRewards($dominion, $actualQuantity);
-            $rewardCitizens = (int)(15 * $actualQuantity * $this->holdFactor);
+            $rewardCitizens = (int)($unit->cost_citizens * $actualQuantity);
             $rewardTurns = (int)(8 * $actualQuantity * $this->holdFactor / 2.5);
 
-            // Deduct units and apply rewards
+            // Deduct units and apply rewards to database stasis pool (held_citizens)
             $this->manpowerRepository->updateQuantity($dominionId, (int)$unit->id, -$actualQuantity);
             
             $this->dominionRepository->update($dominionId, [
                 'credits' => $dominion->credits + (int)$rewardCredits,
-                'citizens' => $dominion->citizens + $rewardCitizens,
+                'held_citizens' => $dominion->held_citizens + $rewardCitizens,
                 'turns' => $dominion->turns + $rewardTurns,
                 'last_untrained' => new DateTime()
             ]);

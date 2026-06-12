@@ -169,6 +169,23 @@
                     <div in:slide class="space-y-1.5 font-mono text-[11px]">
                         <div class="flex justify-between text-gray-400"><span>Total Population</span> <span class="text-white font-bold">{formatNumber(economy.total_population)}</span></div>
                         <div class="flex justify-between text-gray-400"><span>Untrained Citizens</span> <span class="text-white font-bold">{formatNumber(user.untrained_citizens)}</span></div>
+                        {#if game.user?.dominion?.held_citizens > 0}
+                            <div class="flex justify-between text-gray-400">
+                                <span>Stasis Held Citizens</span>
+                                <span class="text-yellow-500 font-bold">
+                                    {formatNumber(game.user.dominion.held_citizens)}
+                                    {#if game.user.held_citizens_stasis_remaining > 0}
+                                        <span class="text-[9px] text-gray-500 font-normal ml-1">
+                                            ({Math.floor(game.user.held_citizens_stasis_remaining / 60)}m {game.user.held_citizens_stasis_remaining % 60}s)
+                                        </span>
+                                    {:else}
+                                        <span class="text-[9px] text-emerald-400 font-bold ml-1 animate-pulse">
+                                            (READY)
+                                        </span>
+                                    {/if}
+                                </span>
+                            </div>
+                        {/if}
                         <div class="flex justify-between text-gray-400"><span>Active Workers</span> <span class="text-emerald-600 font-bold">{formatNumber(user.workers)}</span></div>
                         <div class="flex justify-between text-gray-400 border-t border-white/5 pt-1.5 mt-1.5">
                             <span class="text-gray-500">Growth Rate</span> 

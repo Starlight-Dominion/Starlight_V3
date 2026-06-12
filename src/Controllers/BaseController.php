@@ -40,6 +40,16 @@ abstract class BaseController
                 // Ensure alliance data is fresh and loaded
                 $dominion->user->load(['alliance', 'allianceRole']);
 
+                // Calculate remaining stasis time for held citizens
+                $heldRemaining = 0;
+                if ($dominion->last_untrained) {
+                    $cooldownEnd = (clone $dominion->last_untrained)->modify('+1 hour');
+                    $now = new \DateTime();
+                    if ($now < $cooldownEnd) {
+                        $heldRemaining = max(0, $cooldownEnd->getTimestamp() - $now->getTimestamp());
+                    }
+                }
+
                 $advice = $this->advisorService->getContextualAdviceFromDominion($dominion);
                 $vm = new GameStateViewModel(
                     $dominion,
@@ -64,6 +74,7 @@ abstract class BaseController
                     'has_recruitment_available' => $this->gameService->hasAvailableRecruitment($dominion->id),
                     'dominion' => $dominion->toArray(),
                     'avatar_path' => $dominion->user->avatar_path,
+                    'held_citizens_stasis_remaining' => $heldRemaining,
                     'alliance' => $dominion->user->alliance ? [
                         'id' => $dominion->user->alliance->id,
                         'name' => $dominion->user->alliance->name,

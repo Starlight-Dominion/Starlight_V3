@@ -10,6 +10,7 @@ use sdo\Repositories\Interfaces\RecruitmentRepositoryInterface;
 use sdo\Repositories\Interfaces\RecruitmentLogRepositoryInterface;
 use sdo\Infrastructure\TransactionManager;
 use sdo\Services\ConfigService;
+use Predis\Client as Redis;
 use Exception;
 use DateTime;
 
@@ -17,6 +18,7 @@ class RecruitmentService
 {
     public function __construct(
         private ConfigService $configService,
+        private Redis $redis,
         private DominionRepositoryInterface $dominionRepository,
         private RecruitmentRepositoryInterface $recruitmentRepository,
         private RecruitmentLogRepositoryInterface $recruitmentLogRepository,
@@ -75,10 +77,26 @@ class RecruitmentService
     }
 
     /**
-     * Process a single recruitment click.
+     * Process a single recruitment click, enforcing server-side click rate limiting.
      */
     public function processClick(int $domId, int $sessionId): array
     {
+        // Security: Enforce backend click rate limiting/cooldown via Redis
+        $cooldownMs = (int)$this->configService->get('recruitment_click_cooldown_ms', 500);
+        $redisKey = "sdo:recruitment:cooldown:" . $domId;
+        $now = microtime(true);
+
+        $lastClick = $this->redis->executeRaw(['GET', $redisKey]);
+        if ($lastClick !== null) {
+            $elapsedMs = ($now - (float)$lastClick) * 1000;
+            if ($elapsedMs < $cooldownMs) {
+                throw new Exception("Rate limit protocol active. Re-link throttled.");
+            }
+        }
+
+        // Set cooldown expire token in Redis (2 seconds TTL is safe for 500ms intervals)
+        $this->redis->executeRaw(['SET', $redisKey, (string)$now, 'EX', 2]);
+
         return $this->transactionManager->transaction(function() use ($domId, $sessionId) {
             $session = $this->recruitmentRepository->lockActiveSession($sessionId, $domId);
 

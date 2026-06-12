@@ -92,8 +92,12 @@ class TickService
             $dominions = $this->tickRepository->getTickData($dominionIds);
             foreach ($dominions as $dom) {
                 $multiplier = 1 + ((float)($dom->total_economy_buff ?? 0) / 100);
+                
+                // Security & Mathematical Alignment: Include Charisma (wealth) multiplier
+                $wealthMult = 1 + ((int)($dom->charisma_points ?? 0) * 0.01);
+                
                 $basePlusUnit = $baseCredits + (int)($dom->total_unit_production ?? 0);
-                $creditsGained = max(0, (int)floor($basePlusUnit * $multiplier));
+                $creditsGained = max(0, (int)floor($basePlusUnit * $multiplier * $wealthMult));
                 
                 $citizenGained = max(0, $baseCitizens + (int)($dom->total_citizen_buff ?? 0));
 

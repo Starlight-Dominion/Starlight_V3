@@ -107,7 +107,7 @@ class GameService
 
     /**
      * Provides a detailed breakdown of the total credit income.
-     * Legacy Formula: (BASE_INCOME + (workers * 50)) * economyMult * wealthMult
+     * Database Config Formula: (baseline_credits_per_tick + unitProduction) * economyMult * wealthMult
      */
     public function getIncomeBreakdown(int $dominionId): array
     {
@@ -116,7 +116,8 @@ class GameService
             return ['base' => 0, 'units' => [], 'unit_total' => 0, 'bonus_percent' => 0, 'total' => 0];
         }
 
-        $baseCredits = self::BASE_INCOME;
+        // Consume baseline credits from configuration, fallback to BASE_INCOME (5000)
+        $baseCredits = (int)$this->configService->get('baseline_credits_per_tick', self::BASE_INCOME);
         
         $unitProductionList = [];
         $totalUnitProduction = 0;
@@ -125,8 +126,8 @@ class GameService
                 
         foreach ($manpower as $m) {
             if ($m->total_quantity > 0) {
-                // If the unit has a production value, use it. Otherwise, workers use the legacy constant.
-                $prodValue = ($m->unit->slug === 'workers') ? self::CREDITS_PER_WORKER : ($m->unit->production_credits ?? 0);
+                // Use database value for unit production
+                $prodValue = $m->unit->production_credits ?? 0;
                 
                 if ($prodValue > 0) {
                     $prod = $m->total_quantity * $prodValue;
@@ -143,7 +144,7 @@ class GameService
         $economyBuff = (float)$this->sumStructureLevelBuff($dominionId, 'buff_economy');
         $economyMult = 1 + ($economyBuff / 100);
 
-        // Map Charisma to Legacy Wealth multiplier
+        // Map Charisma to Wealth multiplier
         $wealthMult = 1 + ($dominion->charisma_points * 0.01);
         
         $totalIncome = (int)floor(($baseCredits + $totalUnitProduction) * $economyMult * $wealthMult);
@@ -160,11 +161,10 @@ class GameService
 
     /**
      * Calculates the total citizen growth per tick including buffs.
-     * Legacy Formula: BASE_CITIZENS + populationLevelBonuses
      */
     public function getTotalCitizenGrowth(int $dominionId): int
     {
-        $baseCitizens = self::BASE_CITIZENS;
+        $baseCitizens = (int)$this->configService->get('baseline_citizens_per_tick', self::BASE_CITIZENS);
         $totalBuff = (int)$this->sumStructureLevelBuff($dominionId, 'buff_citizens_per_tick');
 
         return $baseCitizens + $totalBuff;
