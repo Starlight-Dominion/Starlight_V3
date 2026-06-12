@@ -108,7 +108,9 @@
         {#if game.user && !isPublicView}
             <ResourceHeader />
             <main class="flex-grow w-full max-w-7xl mx-auto px-6 py-8">
-                <ActiveComponent {...game.props} />
+                <div class="bg-[#080b16] border border-white/5 rounded-2xl p-6 md:p-8 shadow-2xl">
+                    <ActiveComponent {...game.props} />
+                </div>
             </main>
         {:else}
             <PublicNav />
