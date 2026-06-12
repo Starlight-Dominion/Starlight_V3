@@ -53,30 +53,8 @@
             const result = await response.json();
 
             if (result.success) {
-                // In-line battle outcome mirroring Attack.svelte format
-                let outcomeMsg = `Assault Outcome: ${result.outcome.toUpperCase()}! Stole ${formatNumber(result.credits_stolen)} CP. Gained ${result.attacker_xp} XP.`;
-                if (result.soldiers_lost > 0) {
-                    outcomeMsg += ` Lost ${result.soldiers_lost} soldiers in combat.`;
-                }
-                
-                message = {
-                    success: true,
-                    message: outcomeMsg
-                };
-
-                // Refresh battlefield data and resources in-line
-                const refreshRes = await fetch(window.location.pathname, {
-                    headers: { 'Accept': 'application/json' }
-                });
-                const refreshData = await refreshRes.json();
-                
-                if (refreshData.props?.players) {
-                    targets = refreshData.props.players;
-                }
-                
-                if (refreshData.user?.dominion) {
-                    game.syncResources(refreshData.user.dominion);
-                }
+                // Redirect to the battle report page
+                window.location.href = `/combat/battlefield/report/${result.battle_id}`;
             } else {
                 message = { success: false, message: result.message || 'Assault failed.' };
             }
