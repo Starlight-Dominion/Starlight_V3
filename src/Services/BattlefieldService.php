@@ -176,7 +176,11 @@ class BattlefieldService
             return [
                 'success' => true,
                 'battle_id' => $logId,
-                'message' => $attackerWins ? "Dominion Victorious." : "Assault Repelled."
+                'message' => $attackerWins ? "Dominion Victorious." : "Assault Repelled.",
+                'outcome' => $attackerWins ? 'victory' : 'defeat',
+                'credits_stolen' => $stolen,
+                'attacker_xp' => $xpGained,
+                'soldiers_lost' => $totalAtkLoss
             ];
         });
     }

@@ -4,29 +4,44 @@
     import AiAdvisor from '../components/AiAdvisor.svelte';
 
     let { players = [] } = $props();
+    let targets = $state(players);
     
     // Persistent Intelligence logic (SDO Recon System)
     const savedIntel = $state(JSON.parse(typeof localStorage !== 'undefined' ? localStorage.getItem('shadow_intel') || '{}' : '{}'));
 
-    let selectedTarget = $state(null);
-    let attackTurns = $state(1);
+    let inlineTurns = $state({});
     let loading = $state(false);
+    let selectedTargetId = $state(null);
     let message = $state(null);
 
     function getIntel(kingdomId) {
         return savedIntel[kingdomId] || null;
     }
 
-    async function handleAttack() {
-        if (!selectedTarget || loading || resources.turns < attackTurns) return;
+    $effect(() => {
+        targets.forEach(p => {
+            if (inlineTurns[p.kingdom_id] === undefined) {
+                inlineTurns[p.kingdom_id] = resources.turns > 0 ? 1 : 0;
+            } else if (resources.turns > 0 && inlineTurns[p.kingdom_id] === 0) {
+                inlineTurns[p.kingdom_id] = 1;
+            } else if (resources.turns === 0) {
+                inlineTurns[p.kingdom_id] = 0;
+            }
+        });
+    });
+
+    async function handleInlineAttack(player) {
+        const turns = inlineTurns[player.kingdom_id] || 1;
+        if (loading || resources.turns < turns) return;
 
         loading = true;
+        selectedTargetId = player.kingdom_id;
         message = null;
         
         try {
             const formData = new FormData();
-            formData.append('target_id', selectedTarget.kingdom_id);
-            formData.append('turns', attackTurns);
+            formData.append('target_id', player.kingdom_id);
+            formData.append('turns', turns);
             formData.append('_csrf', game.csrf);
 
             const response = await fetch('/combat/battlefield/attack', {
@@ -38,15 +53,38 @@
             const result = await response.json();
 
             if (result.success) {
-                // Redirect to battle report
-                window.location.href = `/combat/battlefield/report/${result.battle_id}`;
+                // In-line battle outcome mirroring Attack.svelte format
+                let outcomeMsg = `Assault Outcome: ${result.outcome.toUpperCase()}! Stole ${formatNumber(result.credits_stolen)} CP. Gained ${result.attacker_xp} XP.`;
+                if (result.soldiers_lost > 0) {
+                    outcomeMsg += ` Lost ${result.soldiers_lost} soldiers in combat.`;
+                }
+                
+                message = {
+                    success: true,
+                    message: outcomeMsg
+                };
+
+                // Refresh battlefield data and resources in-line
+                const refreshRes = await fetch(window.location.pathname, {
+                    headers: { 'Accept': 'application/json' }
+                });
+                const refreshData = await refreshRes.json();
+                
+                if (refreshData.props?.players) {
+                    targets = refreshData.props.players;
+                }
+                
+                if (refreshData.user?.dominion) {
+                    game.syncResources(refreshData.user.dominion);
+                }
             } else {
                 message = { success: false, message: result.message || 'Assault failed.' };
-                loading = false;
             }
         } catch (error) {
             message = { success: false, message: 'Neural link unstable. Assault aborted.' };
+        } finally {
             loading = false;
+            selectedTargetId = null;
         }
     }
 
@@ -88,11 +126,8 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-white/5">
-                        {#each players as player}
-                            <tr 
-                                class="hover:bg-cyan-500/5 transition-colors group cursor-pointer {selectedTarget?.kingdom_id === player.kingdom_id ? 'bg-cyan-500/10' : ''}"
-                                onclick={() => selectedTarget = player}
-                            >
+                        {#each targets as player}
+                            <tr class="hover:bg-cyan-500/5 transition-colors group">
                                 <td class="px-6 py-6">
                                     <div class="flex items-center gap-3">
                                         <div class="w-8 h-8 rounded bg-black/60 border border-white/10 flex items-center justify-center text-cyan-400 font-title font-black">
@@ -115,12 +150,28 @@
                                     {/if}
                                 </td>
                                 <td class="px-6 py-6 text-right">
-                                    <button 
-                                        class="text-[9px] font-black uppercase tracking-widest {selectedTarget?.kingdom_id === player.kingdom_id ? 'text-white' : 'text-cyan-600 hover:text-white'} transition-colors"
-                                        onclick={(e) => { e.stopPropagation(); selectedTarget = player; }}
-                                    >
-                                        {selectedTarget?.kingdom_id === player.kingdom_id ? 'Target Locked' : 'Lock Target'}
-                                    </button>
+                                    <div class="flex items-center justify-end gap-3" onclick={(e) => e.stopPropagation()}>
+                                        <select 
+                                            bind:value={inlineTurns[player.kingdom_id]}
+                                            disabled={resources.turns <= 0}
+                                            class="bg-black/60 border border-white/10 rounded px-2 py-1.5 font-mono font-bold text-white text-xs cursor-pointer focus:outline-none focus:ring-1 focus:ring-cyan-500 disabled:opacity-40 disabled:cursor-not-allowed"
+                                        >
+                                            {#if resources.turns <= 0}
+                                                <option value={0}>0 T</option>
+                                            {:else}
+                                                {#each Array.from({ length: Math.min(10, resources.turns) }, (_, i) => i + 1) as t}
+                                                    <option value={t}>{t} T</option>
+                                                {/each}
+                                            {/if}
+                                        </select>
+                                        <button 
+                                            class="bg-red-950/40 hover:bg-red-900/60 border border-red-500/40 text-red-400 hover:text-white font-title font-black px-4 py-1.5 rounded uppercase text-[9px] tracking-[2px] transition-all disabled:opacity-20 disabled:cursor-not-allowed shadow-[0_0_10px_rgba(239,68,68,0.1)]"
+                                            disabled={loading || resources.turns <= 0 || (inlineTurns[player.kingdom_id] || 1) > resources.turns}
+                                            onclick={() => handleInlineAttack(player)}
+                                        >
+                                            {loading && selectedTargetId === player.kingdom_id ? 'Striking...' : 'Strike'}
+                                        </button>
+                                    </div>
                                 </td>
                             </tr>
                         {/each}
@@ -138,62 +189,8 @@
 
         <div class="bg-gray-900/60 border border-cyan-500/20 rounded-lg p-5 backdrop-blur-md shadow-2xl space-y-6">
             <header class="border-b border-white/5 pb-2">
-                <h3 class="font-title text-cyan-400 uppercase text-[10px] font-black tracking-[3px]">Tactical Hub</h3>
+                <h3 class="font-title text-cyan-400 uppercase text-[10px] font-black tracking-[3px]">Combat Intelligence</h3>
             </header>
-
-            {#if selectedTarget}
-                <div in:fade class="space-y-6">
-                    <div class="bg-cyan-950/20 border border-cyan-500/30 rounded p-3 space-y-1">
-                        <p class="text-[8px] uppercase text-cyan-500 font-black tracking-widest">Locked Target</p>
-                        <p class="text-white font-title font-black text-sm uppercase">{selectedTarget.name}</p>
-                        <p class="text-[9px] text-gray-500 uppercase font-black tracking-tighter">LVL {selectedTarget.level} {selectedTarget.race} Sovereign</p>
-                    </div>
-
-                    <div class="space-y-3">
-                        <div class="flex justify-between items-end">
-                            <label class="text-[9px] font-black text-gray-500 uppercase tracking-widest">Attack Intensity</label>
-                            <span class="text-white font-mono font-black text-sm">{attackTurns} <span class="text-[9px] text-gray-600">TURNS</span></span>
-                        </div>
-                        <input 
-                            type="range" 
-                            min="1" 
-                            max={Math.min(10, resources.turns)} 
-                            bind:value={attackTurns}
-                            class="w-full accent-cyan-500 h-1 bg-black/60 rounded-lg appearance-none cursor-pointer"
-                        />
-                        <div class="flex justify-between text-[8px] font-black text-gray-700 uppercase">
-                            <span>Precision</span>
-                            <span>Overwhelming</span>
-                        </div>
-                    </div>
-
-                    <div class="pt-2">
-                        <button 
-                            onclick={handleAttack}
-                            disabled={loading || attackTurns > resources.turns}
-                            class="w-full bg-red-900/30 hover:bg-red-900/50 border border-red-500/30 text-red-500 font-title font-black py-4 rounded-lg uppercase text-[11px] tracking-[3px] transition-all disabled:opacity-20 shadow-[0_0_20px_rgba(239,68,68,0.1)]"
-                        >
-                            {loading ? 'Executing...' : 'Execute Strike'}
-                        </button>
-                        
-                        <button 
-                            onclick={() => selectedTarget = null}
-                            class="w-full mt-3 text-[8px] font-black text-gray-600 hover:text-white uppercase tracking-widest transition-colors"
-                        >
-                            Abort Lock
-                        </button>
-                    </div>
-                </div>
-            {:else}
-                <div in:fade class="py-12 text-center space-y-4">
-                    <div class="w-12 h-12 rounded-full border-2 border-gray-800 border-dashed mx-auto flex items-center justify-center">
-                        <span class="w-2 h-2 bg-gray-800 rounded-full animate-ping"></span>
-                    </div>
-                    <p class="text-[10px] text-gray-600 uppercase font-black italic tracking-widest leading-relaxed px-4">
-                        Awaiting sector selection from tactical targeting array.
-                    </p>
-                </div>
-            {/if}
 
             <div class="pt-4 border-t border-white/5">
                 <h4 class="text-[9px] font-black text-gray-500 uppercase tracking-widest mb-2">Combat Protocol</h4>
