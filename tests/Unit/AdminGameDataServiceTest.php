@@ -53,7 +53,6 @@ class AdminGameDataServiceTest extends TestCase
             $table->text('description');
             $table->integer('cost_credits');
             $table->integer('cost_citizens');
-            $table->integer('cost_turns');
             $table->integer('power_offense');
             $table->integer('power_defense');
             $table->timestamps();
@@ -95,7 +94,6 @@ class AdminGameDataServiceTest extends TestCase
             'description' => 'Desc',
             'cost_credits' => 100,
             'cost_citizens' => 1,
-            'cost_turns' => 2,
             'power_offense' => 10,
             'power_defense' => 10,
         ]);

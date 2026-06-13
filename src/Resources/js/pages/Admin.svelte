@@ -383,7 +383,6 @@
         formData.append('slug', unit.slug || '');
         formData.append('cost_credits', unit.cost_credits || 0);
         formData.append('cost_citizens', unit.cost_citizens || 0);
-        formData.append('cost_turns', unit.cost_turns || 0);
         formData.append('power_offense', unit.power_offense || 0);
         formData.append('power_defense', unit.power_defense || 0);
         formData.append('power_spy_offense', unit.power_spy_offense || 0);

@@ -67,10 +67,11 @@ class AdminAutomationService
             ]);
 
             foreach ($structures as $s) {
+                $level = ($s->slug === 'armory' || $s->id === 3) ? 1 : 0;
                 DominionStructure::create([
                     'dominion_id' => $dominion->id,
                     'structure_id' => $s->id,
-                    'level' => 0 
+                    'level' => $level
                 ]);
             }
 

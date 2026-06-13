@@ -65,20 +65,9 @@
 
         <div class="bg-dark-translucent border border-cyan-500/20 p-4 rounded-xl flex items-center gap-6">
             <div>
-                <span class="block text-[8px] font-black text-gray-600 uppercase tracking-widest">Tech Rank</span>
-                <span class="text-xl font-black text-cyan-400">RANK {armory_level}</span>
+                <span class="block text-[8px] font-black text-gray-600 uppercase tracking-widest">Armory Level</span>
+                <span class="text-xl font-black text-cyan-400">LEVEL {armory_level}</span>
             </div>
-            {#if upgrade_cost}
-                <div class="border-l border-white/5 pl-6">
-                    <button 
-                        onclick={() => handleAction('upgrade')}
-                        class="bg-cyan-600 hover:bg-cyan-500 text-white px-4 py-2 rounded font-title text-[9px] uppercase tracking-widest transition-all disabled:opacity-50"
-                        disabled={loading || resources.credits < upgrade_cost}
-                    >
-                        Evolve Tech ({upgrade_cost.toLocaleString()} CP)
-                    </button>
-                </div>
-            {/if}
         </div>
     </header>
 
@@ -177,7 +166,7 @@
                                     </div>
                                 {:else if item.owned_quantity === 0}
                                     <div class="bg-black/40 border border-white/5 p-3 rounded text-center">
-                                        <span class="text-[8px] font-black text-gray-600 uppercase tracking-[2px]">Tech Rank {item.armory_level_req} Required</span>
+                                        <span class="text-[8px] font-black text-gray-600 uppercase tracking-[2px]">Armory Level {item.armory_level_req} Required</span>
                                     </div>
                                 {/if}
 

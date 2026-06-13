@@ -44,7 +44,8 @@ class ArmoryServiceTest extends TestCase
             new \sdo\Repositories\Eloquent\EloquentManpowerRepository(),
             new \sdo\Repositories\Eloquent\EloquentStructureRepository(),
             new \sdo\Infrastructure\TransactionManager(),
-            $this->logMock ?? $logMock
+            $this->logMock,
+            new \sdo\Repositories\Eloquent\EloquentDominionStructureRepository()
         );
     }
 
@@ -63,7 +64,6 @@ class ArmoryServiceTest extends TestCase
             $table->integer('user_id');
             $table->string('name');
             $table->integer('credits')->default(0);
-            $table->integer('armory_level')->default(0);
             $table->integer('current_mine_tier')->default(1);
             $table->integer('current_mine_level')->default(0);
             $table->integer('housing_level')->default(0);
@@ -72,6 +72,13 @@ class ArmoryServiceTest extends TestCase
             $table->dateTime('last_untrained')->nullable();
             $table->integer('xp')->default(0);
             $table->timestamps();
+        });
+
+        $schema->create('dominion_structures', function($table) {
+            $table->integer('dominion_id');
+            $table->integer('structure_id');
+            $table->integer('level')->default(0);
+            $table->primary(['dominion_id', 'structure_id']);
         });
 
         $schema->create('armory_unit_types', function($table) {
@@ -141,8 +148,13 @@ class ArmoryServiceTest extends TestCase
             'id' => 1, 
             'user_id' => 1, 
             'name' => 'Test Dominion', 
-            'credits' => 1000000, 
-            'armory_level' => 1
+            'credits' => 1000000
+        ]);
+
+        Capsule::table('dominion_structures')->insert([
+            'dominion_id' => 1,
+            'structure_id' => 3,
+            'level' => 1
         ]);
 
         Capsule::table('units')->insert(['id' => 1, 'slug' => 'soldiers']);
@@ -242,19 +254,53 @@ class ArmoryServiceTest extends TestCase
         $this->assertTrue($result['success']);
         
         $dom = Dominion::find(1);
-        $this->assertEquals(2, $dom->armory_level);
         $this->assertEquals(1000000 - 210000, $dom->credits);
+
+        $struct = Capsule::table('dominion_structures')
+            ->where('dominion_id', 1)
+            ->where('structure_id', 3)
+            ->first();
+        $this->assertEquals(2, $struct->level);
     }
 
     public function test_upgrade_armory_fails_at_max_level(): void
     {
-        $dom = Dominion::find(1);
-        $dom->armory_level = 2; // Level 3 doesn't exist in our seed
-        $dom->save();
+        Capsule::table('dominion_structures')
+            ->where('dominion_id', 1)
+            ->where('structure_id', 3)
+            ->update(['level' => 2]); // Level 3 doesn't exist in our seed
 
         $this->expectException(Exception::class);
         $this->expectExceptionMessage("Maximum tech level reached.");
         
         $this->armoryService->upgradeArmory(1);
+    }
+
+    public function test_toggle_equip_enforces_category_slots_limit(): void
+    {
+        // Add items to inventory
+        Capsule::table('kingdom_armory_items')->insert([
+            ['kingdom_id' => 1, 'item_id' => 1, 'quantity' => 10, 'is_equipped' => false],
+            ['kingdom_id' => 1, 'item_id' => 2, 'quantity' => 5, 'is_equipped' => false]
+        ]);
+
+        // Equip Pulse Rifle (item_id 1)
+        $res1 = $this->armoryService->toggleEquip(1, 1);
+        $this->assertTrue($res1['success']);
+        $this->assertTrue($res1['is_equipped']);
+
+        $inv1 = Capsule::table('kingdom_armory_items')->where('kingdom_id', 1)->where('item_id', 1)->first();
+        $this->assertEquals(1, $inv1->is_equipped);
+
+        // Equip Railgun (item_id 2). Since category slots = 1, it should auto-unequip Pulse Rifle (item_id 1)
+        $res2 = $this->armoryService->toggleEquip(1, 2);
+        $this->assertTrue($res2['success']);
+        $this->assertTrue($res2['is_equipped']);
+
+        $inv1_after = Capsule::table('kingdom_armory_items')->where('kingdom_id', 1)->where('item_id', 1)->first();
+        $inv2_after = Capsule::table('kingdom_armory_items')->where('kingdom_id', 1)->where('item_id', 2)->first();
+
+        $this->assertEquals(0, $inv1_after->is_equipped);
+        $this->assertEquals(1, $inv2_after->is_equipped);
     }
 }

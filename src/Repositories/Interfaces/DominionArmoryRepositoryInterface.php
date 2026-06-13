@@ -17,5 +17,6 @@ interface DominionArmoryRepositoryInterface
     public function removeItem(int $dominionId, int $itemId): bool;
     public function addItem(int $dominionId, int $itemId, int $quantity, bool $isEquipped = false): bool;
     public function getEquippedItemsByType(int $dominionId, string $unitTypeSlug): Collection;
+    public function getEquippedItemsByCategory(int $dominionId, int $categoryId): Collection;
     public function updateOrCreate(int $dominionId, int $itemId, array $data): bool;
 }

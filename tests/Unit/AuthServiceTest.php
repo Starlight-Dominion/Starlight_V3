@@ -135,6 +135,12 @@ class AuthServiceTest extends TestCase
 
     public function testRegisterSuccess(): void
     {
+        // Seed structure definitions to verify initial levels
+        Capsule::table('structures')->insert([
+            ['id' => 1, 'slug' => 'foundation', 'name' => 'Foundation'],
+            ['id' => 3, 'slug' => 'armory', 'name' => 'Armory']
+        ]);
+
         $authService = $this->getAuthService();
         $result = $authService->register('testuser', 'test@example.com', 'password123', 'Test Dominion', 'Terran');
 
@@ -149,6 +155,21 @@ class AuthServiceTest extends TestCase
         $dominion = $user->dominion;
         $this->assertNotNull($dominion);
         $this->assertEquals('Test Dominion', $dominion->name);
+
+        // Verify initial structures levels
+        $ds1 = Capsule::table('dominion_structures')
+            ->where('dominion_id', $dominion->id)
+            ->where('structure_id', 1)
+            ->first();
+        $this->assertNotNull($ds1);
+        $this->assertEquals(0, $ds1->level);
+
+        $ds3 = Capsule::table('dominion_structures')
+            ->where('dominion_id', $dominion->id)
+            ->where('structure_id', 3)
+            ->first();
+        $this->assertNotNull($ds3);
+        $this->assertEquals(1, $ds3->level);
     }
 
     public function testRegisterFailureDuplicateUsername(): void

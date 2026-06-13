@@ -38,6 +38,7 @@ class ArmoryDynamicTest extends TestCase
 
         Capsule::schema()->create('game_settings', function ($table) { $table->string('setting_key')->unique(); $table->text('setting_value')->nullable(); });
         Capsule::schema()->create('races', function ($table) { $table->increments('id'); $table->string('name'); $table->string('slug'); $table->text('description')->nullable(); });
+        
         Capsule::schema()->create('dominions', function ($table) {
             $table->increments('id');
             $table->integer('user_id');
@@ -46,7 +47,6 @@ class ArmoryDynamicTest extends TestCase
             $table->integer('citizens')->default(50);
             $table->integer('turns')->default(100);
             $table->integer('xp')->default(0);
-            $table->integer('armory_level')->default(1);
             $table->integer('current_mine_tier')->default(1);
             $table->integer('current_mine_level')->default(0);
             $table->integer('housing_level')->default(0);
@@ -54,6 +54,13 @@ class ArmoryDynamicTest extends TestCase
             $table->integer('held_citizens')->default(0);
             $table->dateTime('last_untrained')->nullable();
             $table->timestamps();
+        });
+
+        Capsule::schema()->create('dominion_structures', function ($table) {
+            $table->integer('dominion_id');
+            $table->integer('structure_id');
+            $table->integer('level')->default(0);
+            $table->primary(['dominion_id', 'structure_id']);
         });
 
         Capsule::schema()->create('armory_unit_types', function ($table) {
@@ -103,6 +110,11 @@ class ArmoryDynamicTest extends TestCase
             $table->integer('total_quantity');
             $table->primary(['dominion_id', 'unit_id']);
         });
+
+        Capsule::schema()->create('structures', function ($table) {
+            $table->increments('id');
+            $table->string('slug');
+        });
         
         Capsule::schema()->create('structure_levels', function ($table) {
             $table->integer('structure_id');
@@ -123,7 +135,13 @@ class ArmoryDynamicTest extends TestCase
 
         // 2. Setup User
         $user = User::create(['username' => 'u', 'email' => 'e', 'password' => 'p']);
-        $dominion = $user->dominion()->create(['name' => 'K', 'armory_level' => 1]);
+        $dominion = $user->dominion()->create(['name' => 'K']);
+
+        Capsule::table('dominion_structures')->insert([
+            'dominion_id' => $dominion->id,
+            'structure_id' => 3,
+            'level' => 1
+        ]);
 
         $service = new ArmoryService(
             new \sdo\Repositories\Eloquent\EloquentDominionRepository(),
@@ -132,7 +150,8 @@ class ArmoryDynamicTest extends TestCase
             new \sdo\Repositories\Eloquent\EloquentManpowerRepository(),
             new \sdo\Repositories\Eloquent\EloquentStructureRepository(),
             new \sdo\Infrastructure\TransactionManager(),
-            $this->logMock
+            $this->logMock,
+            new \sdo\Repositories\Eloquent\EloquentDominionStructureRepository()
         );
         $data = $service->getArmoryData($dominion->id);
 
@@ -152,7 +171,13 @@ class ArmoryDynamicTest extends TestCase
         ]);
 
         $user = User::create(['username' => 'u', 'email' => 'e', 'password' => 'p']);
-        $dominion = $user->dominion()->create(['name' => 'K', 'armory_level' => 1]);
+        $dominion = $user->dominion()->create(['name' => 'K']);
+
+        Capsule::table('dominion_structures')->insert([
+            'dominion_id' => $dominion->id,
+            'structure_id' => 3,
+            'level' => 1
+        ]);
 
         $service = new ArmoryService(
             new \sdo\Repositories\Eloquent\EloquentDominionRepository(),
@@ -161,7 +186,8 @@ class ArmoryDynamicTest extends TestCase
             new \sdo\Repositories\Eloquent\EloquentManpowerRepository(),
             new \sdo\Repositories\Eloquent\EloquentStructureRepository(),
             new \sdo\Infrastructure\TransactionManager(),
-            $this->logMock
+            $this->logMock,
+            new \sdo\Repositories\Eloquent\EloquentDominionStructureRepository()
         );
         
         // Initially, Advanced should be locked (Req 2, Level 1)
@@ -169,8 +195,10 @@ class ArmoryDynamicTest extends TestCase
         $this->assertFalse($data['loadouts']['soldiers']['categories']['w']['items']['adv']['unlocked']);
 
         // Upgrade Armory Level
-        $dominion->armory_level = 2;
-        $dominion->save();
+        Capsule::table('dominion_structures')
+            ->where('dominion_id', $dominion->id)
+            ->where('structure_id', 3)
+            ->update(['level' => 2]);
 
         // Now, Advanced should be unlocked
         $data = $service->getArmoryData($dominion->id);

@@ -8,6 +8,7 @@ use sdo\Repositories\Interfaces\ArmoryRepositoryInterface;
 use sdo\Repositories\Interfaces\DominionArmoryRepositoryInterface;
 use sdo\Repositories\Interfaces\ManpowerRepositoryInterface;
 use sdo\Repositories\Interfaces\StructureRepositoryInterface;
+use sdo\Repositories\Interfaces\DominionStructureRepositoryInterface;
 use sdo\Infrastructure\TransactionManager;
 use sdo\Services\LogService;
 use Exception;
@@ -21,7 +22,8 @@ class ArmoryService
         private ManpowerRepositoryInterface $manpowerRepository,
         private StructureRepositoryInterface $structureRepository,
         private TransactionManager $transactionManager,
-        private LogService $logService
+        private LogService $logService,
+        private DominionStructureRepositoryInterface $dominionStructureRepository
     ) {}
 
     public function getArmoryData(int $domId): array
@@ -30,6 +32,9 @@ class ArmoryService
         if (!$dom) {
             throw new Exception("Dominion not found.");
         }
+
+        $armoryStructure = $this->dominionStructureRepository->findByDominionAndStructure($domId, 3);
+        $armoryLevel = $armoryStructure ? $armoryStructure->level : 0;
 
         $unitTypes = $this->armoryRepository->allUnitTypes();
         $categoriesByUnitType = $this->armoryRepository->allCategories()->groupBy('unit_type_id');
@@ -51,11 +56,11 @@ class ArmoryService
             $typeCats = $categoriesByUnitType[$uType->id] ?? collect();
             foreach ($typeCats as $cat) {
                 $items = ($itemsByCategory[$cat->id] ?? collect())
-                    ->map(function($item) use ($inventory, $dom) {
+                    ->map(function($item) use ($inventory, $armoryLevel) {
                         $invItem = $inventory[$item->id] ?? null;
                         $item->owned_quantity = $invItem ? $invItem->quantity : 0;
                         $item->is_equipped = $invItem ? $invItem->is_equipped : false;
-                        $item->unlocked = ($dom->armory_level >= $item->armory_level_req);
+                        $item->unlocked = ($armoryLevel >= $item->armory_level_req);
                         return $item;
                     })->keyBy('slug');
 
@@ -67,13 +72,10 @@ class ArmoryService
             }
         }
 
-        $nextLevel = $dom->armory_level + 1;
-        $upgrade = $this->structureRepository->findLevel(3, $nextLevel); // Structure 3 is Armory
-
         return [
             'loadouts' => $loadouts,
-            'armory_level' => $dom->armory_level,
-            'upgrade_cost' => $upgrade ? $upgrade->cost : null
+            'armory_level' => $armoryLevel,
+            'upgrade_cost' => null // Handled solely via the structures page
         ];
     }
 
@@ -87,9 +89,43 @@ class ArmoryService
             }
 
             $newState = !$inv->is_equipped;
-            $this->dominionArmoryRepository->toggleEquip($domId, $itemId, $newState);
-
+            
             $item = $this->armoryRepository->findById($itemId);
+            if (!$item) {
+                throw new Exception("Item not found.");
+            }
+
+            if ($newState) {
+                $category = $item->category;
+                if (!$category) {
+                    throw new Exception("Item category not found.");
+                }
+
+                // Enforce category slots capacity limit
+                $equipped = $this->dominionArmoryRepository->getEquippedItemsByCategory($domId, $category->id);
+                $slotsLimit = $category->slots;
+
+                // If currently equipped count reaches/exceeds the limit, auto-unequip the oldest items (lowest item ID first)
+                if ($equipped->count() >= $slotsLimit) {
+                    $excessCount = $equipped->count() - $slotsLimit + 1;
+                    $itemsToUnequip = $equipped->take($excessCount);
+
+                    foreach ($itemsToUnequip as $unequipItem) {
+                        $this->dominionArmoryRepository->toggleEquip($domId, $unequipItem->item_id, false);
+                        
+                        $unequipDetails = $this->armoryRepository->findById($unequipItem->item_id);
+                        $this->logService->log(
+                            $domId,
+                            'armory_equip',
+                            "Commander unequipped {$unequipDetails->name}.",
+                            0,
+                            ['item' => $unequipDetails->slug, 'is_equipped' => false]
+                        );
+                    }
+                }
+            }
+
+            $this->dominionArmoryRepository->toggleEquip($domId, $itemId, $newState);
             $status = $newState ? "equipped" : "unequipped";
 
             $this->logService->log(
@@ -114,7 +150,10 @@ class ArmoryService
                 throw new Exception("Invalid upgrade target.");
             }
 
-            if ($dom->armory_level < $targetItem->armory_level_req) {
+            $armoryStructure = $this->dominionStructureRepository->findByDominionAndStructure($domId, 3);
+            $armoryLevel = $armoryStructure ? $armoryStructure->level : 0;
+
+            if ($armoryLevel < $targetItem->armory_level_req) {
                 throw new Exception("Tech requirement not met.");
             }
 
@@ -157,7 +196,10 @@ class ArmoryService
             $dom = $this->dominionRepository->lockForUpdate($domId);
             $item = $this->armoryRepository->findById($itemId);
 
-            if (!$item || $dom->armory_level < $item->armory_level_req) {
+            $armoryStructure = $this->dominionStructureRepository->findByDominionAndStructure($domId, 3);
+            $armoryLevel = $armoryStructure ? $armoryStructure->level : 0;
+
+            if (!$item || $armoryLevel < $item->armory_level_req) {
                 throw new Exception("Tech requirement not met.");
             }
 
@@ -209,7 +251,8 @@ class ArmoryService
     {
         return $this->transactionManager->transaction(function() use ($domId) {
             $dom = $this->dominionRepository->lockForUpdate($domId);
-            $next = $dom->armory_level + 1;
+            $currentStruct = $this->dominionStructureRepository->findByDominionAndStructure($domId, 3);
+            $next = ($currentStruct ? $currentStruct->level : 0) + 1;
             
             $levelData = $this->structureRepository->findLevel(3, $next);
 
@@ -217,9 +260,10 @@ class ArmoryService
             if ($dom->credits < $levelData->cost) throw new Exception("Insufficient credits.");
 
             $this->dominionRepository->update($domId, [
-                'credits' => $dom->credits - $levelData->cost,
-                'armory_level' => $next
+                'credits' => $dom->credits - $levelData->cost
             ]);
+            
+            $this->dominionStructureRepository->updateLevel($domId, 3, $next);
 
             $this->logService->log(
                 $domId,

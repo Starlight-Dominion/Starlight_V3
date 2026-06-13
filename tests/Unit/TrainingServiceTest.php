@@ -78,7 +78,6 @@ class TrainingServiceTest extends TestCase
             $table->string('name');
             $table->integer('cost_credits');
             $table->integer('cost_citizens');
-            $table->integer('cost_turns');
             $table->integer('power_offense');
             $table->integer('power_defense');
             $table->integer('production_credits')->default(0);
@@ -99,7 +98,6 @@ class TrainingServiceTest extends TestCase
             'name' => 'Soldiers',
             'cost_credits' => 100,
             'cost_citizens' => 1,
-            'cost_turns' => 1,
             'power_offense' => 10,
             'power_defense' => 5
         ]);

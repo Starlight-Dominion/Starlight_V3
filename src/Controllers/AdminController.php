@@ -173,7 +173,6 @@ class AdminController extends BaseController
                 'description' => 'Awaiting combat doctrine.',
                 'cost_credits' => 1000,
                 'cost_citizens' => 1,
-                'cost_turns' => 1,
                 'power_offense' => 1,
                 'power_defense' => 1,
                 'power_spy_offense' => 0,

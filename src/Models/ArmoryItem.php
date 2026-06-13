@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace sdo\Models;
 
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
 class ArmoryItem extends Model
 {
     protected $table = 'armory_items';
@@ -16,4 +18,9 @@ class ArmoryItem extends Model
         'cost' => 'integer',
         'armory_level_req' => 'integer'
     ];
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(ArmoryCategory::class, 'category_id');
+    }
 }

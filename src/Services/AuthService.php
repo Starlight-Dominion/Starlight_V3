@@ -105,7 +105,8 @@ class AuthService
                 // Initialize Structural Blueprints
                 $structures = $this->structureRepository->all();
                 foreach ($structures as $s) {
-                    $this->dominionStructureRepository->updateLevel((int)$dominion->id, (int)$s->id, 0);
+                    $level = ($s->slug === 'armory' || $s->id === 3) ? 1 : 0;
+                    $this->dominionStructureRepository->updateLevel((int)$dominion->id, (int)$s->id, $level);
                 }
 
                 // Initialize Manpower Roster
@@ -145,7 +146,7 @@ class AuthService
         if (in_array($user->username, $trimmedAdmins, true)) {
             return true;
         }
-
+ 
         return (bool)$user->is_admin;
     }
 }

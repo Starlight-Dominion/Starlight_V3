@@ -57,7 +57,6 @@ class UntrainingServiceTest extends TestCase
             $table->string('name');
             $table->integer('cost_credits');
             $table->integer('cost_citizens');
-            $table->integer('cost_turns');
             $table->integer('power_offense');
             $table->integer('power_defense');
             $table->integer('production_credits')->default(0);
@@ -75,7 +74,6 @@ class UntrainingServiceTest extends TestCase
             'name' => 'Utility Workers',
             'cost_credits' => 25,
             'cost_citizens' => 1,
-            'cost_turns' => 1,
             'power_offense' => 1,
             'power_defense' => 2
         ]);

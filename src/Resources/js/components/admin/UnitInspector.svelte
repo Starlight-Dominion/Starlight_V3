@@ -73,7 +73,7 @@
                         </div>
                     </div>
                 {:else if tab === 'costs'}
-                    <div in:fade class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div in:fade class="grid grid-cols-1 md:grid-cols-2 gap-8">
                         <div class="space-y-2">
                             <span class="block text-[9px] font-black text-gray-600 uppercase tracking-widest">Requisition (Credits)</span>
                             <input type="number" bind:value={data.cost_credits} class="w-full bg-black/40 border border-white/10 rounded-xl px-8 py-6 text-cyan-400 font-title font-black text-3xl focus:border-cyan-500 outline-none text-center" />
@@ -81,10 +81,6 @@
                         <div class="space-y-2">
                             <span class="block text-[9px] font-black text-gray-600 uppercase tracking-widest">Manpower (Citizens)</span>
                             <input type="number" bind:value={data.cost_citizens} class="w-full bg-black/40 border border-white/10 rounded-xl px-8 py-6 text-white font-title font-black text-3xl focus:border-red-500 outline-none text-center" />
-                        </div>
-                        <div class="space-y-2">
-                            <span class="block text-[9px] font-black text-gray-600 uppercase tracking-widest">Energy Drain (Turns)</span>
-                            <input type="number" bind:value={data.cost_turns} class="w-full bg-black/40 border border-white/10 rounded-xl px-8 py-6 text-white font-title font-black text-3xl focus:border-red-500 outline-none text-center" />
                         </div>
                     </div>
                 {:else if tab === 'yield'}

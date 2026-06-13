@@ -103,6 +103,16 @@ class EloquentDominionArmoryRepository implements DominionArmoryRepositoryInterf
             ->get();
     }
 
+    public function getEquippedItemsByCategory(int $dominionId, int $categoryId): Collection
+    {
+        return DominionArmoryItem::with('item')
+            ->where('kingdom_id', $dominionId)
+            ->where('is_equipped', true)
+            ->whereHas('item', fn($q) => $q->where('category_id', $categoryId))
+            ->orderBy('item_id', 'asc')
+            ->get();
+    }
+
     public function updateOrCreate(int $dominionId, int $itemId, array $data): bool
     {
         $exists = DominionArmoryItem::where('kingdom_id', $dominionId)

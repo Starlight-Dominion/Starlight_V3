@@ -41,7 +41,6 @@ class AdminUnitCRUDTest extends TestCase
             $table->text('description');
             $table->integer('cost_credits');
             $table->integer('cost_citizens');
-            $table->integer('cost_turns');
             $table->integer('power_offense');
             $table->integer('power_defense');
             $table->integer('power_spy_offense')->default(0);
@@ -65,7 +64,6 @@ class AdminUnitCRUDTest extends TestCase
             'description' => 'Test Desc',
             'cost_credits' => 100,
             'cost_citizens' => 1,
-            'cost_turns' => 1,
             'power_offense' => 10,
             'power_defense' => 10,
             'power_spy_offense' => 5,
@@ -94,7 +92,6 @@ class AdminUnitCRUDTest extends TestCase
             'description' => 'D',
             'cost_credits' => 100, 
             'cost_citizens' => 1, 
-            'cost_turns' => 1, 
             'power_offense' => 1, 
             'power_defense' => 1,
             'power_spy_offense' => 0,
