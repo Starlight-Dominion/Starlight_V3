@@ -144,6 +144,7 @@ return function (RouteCollector $r) {
         'required_scope' => 'discord.link-status.read',
     ]]);
 
+    $r->addRoute('POST', '/structures/armory/buy', [\sdo\Controllers\ArmoryController::class, 'buy']);
     $r->addRoute('POST', '/structures/armory/sell', [\sdo\Controllers\ArmoryController::class, 'sell']);
     $r->addRoute('POST', '/structures/armory/upgrade', [\sdo\Controllers\ArmoryController::class, 'upgrade']);
     $r->addRoute('POST', '/structures/armory/equip', [\sdo\Controllers\ArmoryController::class, 'toggleEquip']);
