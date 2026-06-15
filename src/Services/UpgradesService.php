@@ -54,7 +54,7 @@ class UpgradesService
                     throw new Exception("Housing infrastructure is already at peak efficiency.");
                 }
 
-                $cost = $this->housingConfig['levels'][$nextLevel]['cost'];
+                $cost = (int)floor($this->housingConfig['levels'][$nextLevel]['cost'] * $dominion->getCharismaDiscountMultiplier());
 
                 if ($dominion->credits < $cost) {
                     throw new Exception("Insufficient credits for housing expansion.");
@@ -94,7 +94,7 @@ class UpgradesService
                 }
 
                 $levelData = $this->mercenaryMarketConfig['levels'][$nextLevel];
-                $cost = $levelData['cost'];
+                $cost = (int)floor($levelData['cost'] * $dominion->getCharismaDiscountMultiplier());
 
                 if ($dominion->credits < $cost) {
                     throw new Exception("Insufficient credits to secure new mercenary contracts.");

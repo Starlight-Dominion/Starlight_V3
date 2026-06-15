@@ -39,7 +39,13 @@ class Dominion extends Model
         'last_deposit_timestamp' => 'datetime',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
-        'last_tick' => 'datetime'
+        'last_tick' => 'datetime',
+        'proficiency_charisma' => 'integer',
+        'proficiency_attack' => 'integer',
+        'proficiency_defense' => 'integer',
+        'proficiency_spy_offense' => 'integer',
+        'proficiency_spy_defense' => 'integer',
+        'proficiency_wealth' => 'integer'
     ];
 
     public function user(): BelongsTo
@@ -65,5 +71,32 @@ class Dominion extends Model
     public function getPlayerLevel(): int
     {
         return (int)floor(sqrt($this->xp / 100)) + 1;
+    }
+
+    public function getSpentProficiencyPoints(): int
+    {
+        return (int)($this->proficiency_charisma ?? 0)
+            + (int)($this->proficiency_attack ?? 0)
+            + (int)($this->proficiency_defense ?? 0)
+            + (int)($this->proficiency_spy_offense ?? 0)
+            + (int)($this->proficiency_spy_defense ?? 0)
+            + (int)($this->proficiency_wealth ?? 0);
+    }
+
+    public function getUnspentProficiencyPoints(): int
+    {
+        return max(0, $this->getPlayerLevel() - $this->getSpentProficiencyPoints());
+    }
+
+    public function getCharismaDiscountMultiplier(): float
+    {
+        $discount = (int)($this->proficiency_charisma ?? 0) * 0.01;
+        return (float)max(0.70, 1.0 - $discount);
+    }
+
+    public function getCharismaSellMultiplier(): float
+    {
+        $bonus = (int)($this->proficiency_charisma ?? 0) * 0.01;
+        return (float)(1.0 + min(0.30, $bonus));
     }
 }

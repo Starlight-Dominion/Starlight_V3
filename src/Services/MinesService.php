@@ -57,7 +57,7 @@ class MinesService
                 $workerUnit = $this->unitRepository->findBySlug('workers');
                 if (!$workerUnit) throw new Exception('Worker unit configuration not found.');
 
-                $totalCreditsCost = 200 * $quantity;
+                $totalCreditsCost = (int)floor(200 * $quantity * $dominion->getCharismaDiscountMultiplier());
                 $totalCitizenCost = 1 * $quantity;
 
                 if ($dominion->credits < $totalCreditsCost) {
@@ -139,7 +139,7 @@ class MinesService
                     throw new Exception("Maximum efficiency reached for this extraction site.");
                 }
 
-                $cost = $this->minesConfig['mines'][$currentTier][$nextLevel]['cost'];
+                $cost = (int)floor($this->minesConfig['mines'][$currentTier][$nextLevel]['cost'] * $dominion->getCharismaDiscountMultiplier());
 
                 if ($dominion->credits < $cost) {
                     throw new Exception("Insufficient credits for infrastructure upgrade.");

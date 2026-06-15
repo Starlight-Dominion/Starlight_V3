@@ -150,6 +150,10 @@ return function (RouteCollector $r) {
     $r->addRoute('POST', '/structures/armory/equip', [\sdo\Controllers\ArmoryController::class, 'toggleEquip']);
     $r->addRoute('POST', '/structures/armory/upgrade-item', [\sdo\Controllers\ArmoryController::class, 'upgradeItem']);
 
+    // Proficiencies Routes
+    $r->addRoute('GET', '/proficiencies', [\sdo\Controllers\ProficienciesController::class, 'index']);
+    $r->addRoute('POST', '/proficiencies/allocate', [\sdo\Controllers\ProficienciesController::class, 'allocate']);
+
     // Settings Routes
     $r->addRoute('GET', '/settings', [\sdo\Controllers\SettingsController::class, 'index']);
     $r->addRoute('POST', '/settings/identity', [\sdo\Controllers\SettingsController::class, 'updateIdentity']);

@@ -93,8 +93,8 @@ class TickService
             foreach ($dominions as $dom) {
                 $multiplier = 1 + ((float)($dom->total_economy_buff ?? 0) / 100);
                 
-                // Security & Mathematical Alignment: Include Charisma (wealth) multiplier
-                $wealthMult = 1 + ((int)($dom->charisma_points ?? 0) * 0.01);
+                // Security & Mathematical Alignment: Include Charisma (wealth) multiplier + wealth proficiency multiplier
+                $wealthMult = 1 + ((int)($dom->charisma_points ?? 0) * 0.01) + ((int)($dom->proficiency_wealth ?? 0) * 0.01);
                 
                 $basePlusUnit = $baseCredits + (int)($dom->total_unit_production ?? 0);
                 $creditsGained = max(0, (int)floor($basePlusUnit * $multiplier * $wealthMult));

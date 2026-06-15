@@ -15,6 +15,7 @@
     'HOME': [
       { title: 'Dashboard', url: '/dashboard', component: 'dashboard/index' },
       { title: 'Bank', url: '/bank', component: 'bank/index' },
+      { title: 'Proficiencies', url: '/proficiencies', component: 'proficiencies/index' },
       { title: 'Settings', url: '/settings', component: 'settings/index' }
     ],
     'BATTLE': [

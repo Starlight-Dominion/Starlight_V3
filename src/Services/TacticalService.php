@@ -29,11 +29,11 @@ class TacticalService
         $manpower = $this->manpowerRepository->getManpowerByDominion($dominionId);
         $manpowerMap = $manpower->mapWithKeys(fn($m) => [$m->unit->slug => $m->total_quantity]);
 
-        // Attribute Multipliers (1% per point)
-        $strengthBonus = 1 + ($dom->strength_points * 0.01);
-        $constitutionBonus = 1 + ($dom->constitution_points * 0.01);
-        $dexterityBonus = 1 + ($dom->dexterity_points * 0.01);
-        $charismaBonus = 1 + ($dom->charisma_points * 0.01);
+        // Attribute Multipliers (1% per point) + Proficiency Multipliers (1% per point)
+        $strengthBonus = 1 + ($dom->strength_points * 0.01) + (($dom->proficiency_attack ?? 0) * 0.01);
+        $constitutionBonus = 1 + ($dom->constitution_points * 0.01) + (($dom->proficiency_defense ?? 0) * 0.01);
+        $dexterityBonus = 1 + ($dom->dexterity_points * 0.01) + (($dom->proficiency_spy_offense ?? 0) * 0.01);
+        $charismaBonus = 1 + ($dom->charisma_points * 0.01) + (($dom->proficiency_spy_defense ?? 0) * 0.01);
 
         // Structural Multipliers
         $buffs = $this->dominionStructureRepository->sumMultipleStructureLevelBuffs($dominionId, [

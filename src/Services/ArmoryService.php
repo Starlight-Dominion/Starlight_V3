@@ -166,7 +166,7 @@ class ArmoryService
                 throw new Exception("Insufficient {$reqItem->name} for upgrade.");
             }
 
-            $totalCost = $targetItem->cost * $qty;
+            $totalCost = (int)floor($targetItem->cost * $qty * $dom->getCharismaDiscountMultiplier());
             if ($dom->credits < $totalCost) throw new Exception("Insufficient credits.");
 
             // Process Upgrade
@@ -203,7 +203,7 @@ class ArmoryService
                 throw new Exception("Tech requirement not met.");
             }
 
-            $totalCost = $item->cost * $qty;
+            $totalCost = (int)floor($item->cost * $qty * $dom->getCharismaDiscountMultiplier());
             if ($dom->credits < $totalCost) throw new Exception("Insufficient credits.");
 
             $this->dominionRepository->update($domId, ['credits' => $dom->credits - $totalCost]);
@@ -230,7 +230,7 @@ class ArmoryService
             if (!$inv || $inv->quantity < $qty) throw new Exception("Insufficient stock.");
 
             $item = $this->armoryRepository->findById($itemId);
-            $refund = (int)($item->cost * 0.5 * $qty);
+            $refund = (int)floor($item->cost * 0.5 * $qty * $dom->getCharismaSellMultiplier());
 
             $this->dominionRepository->update($domId, ['credits' => $dom->credits + $refund]);
             $this->dominionArmoryRepository->updateQuantity($domId, $itemId, -$qty);
@@ -257,10 +257,12 @@ class ArmoryService
             $levelData = $this->structureRepository->findLevel(3, $next);
 
             if (!$levelData) throw new Exception("Maximum tech level reached.");
-            if ($dom->credits < $levelData->cost) throw new Exception("Insufficient credits.");
+            
+            $cost = (int)floor($levelData->cost * $dom->getCharismaDiscountMultiplier());
+            if ($dom->credits < $cost) throw new Exception("Insufficient credits.");
 
             $this->dominionRepository->update($domId, [
-                'credits' => $dom->credits - $levelData->cost
+                'credits' => $dom->credits - $cost
             ]);
             
             $this->dominionStructureRepository->updateLevel($domId, 3, $next);
@@ -269,7 +271,7 @@ class ArmoryService
                 $domId,
                 'armory_upgrade',
                 "Commander upgraded the Armory to Rank $next.",
-                (int)$levelData->cost,
+                $cost,
                 ['new_level' => $next]
             );
 

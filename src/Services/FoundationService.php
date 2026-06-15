@@ -73,7 +73,7 @@ class FoundationService
             $needed = $dominion->foundation_max_hp - $dominion->foundation_hp;
             if ($needed <= 0) throw new Exception("Integrity is already at 100%.");
 
-            $cost = $needed * 10;
+            $cost = (int)floor($needed * 10 * $dominion->getCharismaDiscountMultiplier());
             if ($dominion->credits < $cost) throw new Exception("Insufficient credits for nano-repair.");
 
             $this->dominionRepository->update($dominionId, [
@@ -111,11 +111,13 @@ class FoundationService
             $levelData = $this->structureRepository->findLevel($structureId, $nextLevel);
 
             if (!$levelData) throw new Exception("Maximum tier reached for this structure.");
-            if ($dominion->credits < $levelData->cost) throw new Exception("Insufficient credits.");
+            
+            $cost = (int)floor($levelData->cost * $dominion->getCharismaDiscountMultiplier());
+            if ($dominion->credits < $cost) throw new Exception("Insufficient credits.");
 
             // 3. Apply Upgrade
             $this->dominionRepository->update($dominionId, [
-                'credits' => $dominion->credits - $levelData->cost
+                'credits' => $dominion->credits - $cost
             ]);
             
             $this->dominionStructureRepository->updateLevel($dominionId, $structureId, $nextLevel);
@@ -137,7 +139,7 @@ class FoundationService
                 $dominionId,
                 'foundation_upgrade',
                 "Commander upgraded structure #{$structureId} to Tier {$nextLevel}.",
-                (int)$levelData->cost,
+                (int)$cost,
                 ['structure_id' => $structureId, 'new_level' => $nextLevel]
             );
 

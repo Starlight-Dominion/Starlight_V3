@@ -26,6 +26,7 @@
     import Recruit from './pages/Recruit.svelte';
     import BattleReport from './pages/BattleReport.svelte';
     import Rules from './pages/Rules.svelte';
+    import Proficiencies from './pages/Proficiencies.svelte';
     import AllianceHub from './pages/alliance/AllianceHub.svelte';
     import AllianceBank from './pages/alliance/AllianceBank.svelte';
     import AllianceStructures from './pages/alliance/AllianceStructures.svelte';
@@ -62,7 +63,8 @@
         'settings/index': Settings,
         'spy/index': Spy,
         'training/index': Training,
-        'combat/recruit': Recruit
+        'combat/recruit': Recruit,
+        'proficiencies/index': Proficiencies
     };
 
     const ActiveComponent = $derived.by(() => {
