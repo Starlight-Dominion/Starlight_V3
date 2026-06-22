@@ -3,8 +3,8 @@
     import { game, resources } from '../stores/gameStore.svelte.js';
     import AiAdvisor from '../components/AiAdvisor.svelte';
 
-    let { players = [] } = $props();
-    let targets = $state(players);
+    let { players = [], pagination = { total: 0, page: 1, limit: 10 } } = $props();
+    let targets = $derived(players);
     
     // Persistent Intelligence logic (SDO Recon System)
     const savedIntel = $state(JSON.parse(typeof localStorage !== 'undefined' ? localStorage.getItem('shadow_intel') || '{}' : '{}'));
@@ -13,6 +13,42 @@
     let loading = $state(false);
     let selectedTargetId = $state(null);
     let message = $state(null);
+
+    const totalItems = $derived(pagination.total || 0);
+    const currentPage = $derived(pagination.page || 1);
+    const currentLimit = $derived(pagination.limit || 10);
+    const lastPage = $derived(Math.max(1, Math.ceil(totalItems / currentLimit)));
+
+    $effect(() => {
+        if (typeof localStorage !== 'undefined') {
+            const savedLimit = localStorage.getItem('sdo_list_limit');
+            const params = new URLSearchParams(window.location.search);
+            const hasLimitInUrl = params.has('limit');
+            
+            if (savedLimit && !hasLimitInUrl) {
+                params.set('page', '1');
+                params.set('limit', savedLimit);
+                window.location.href = `${window.location.pathname}?${params.toString()}`;
+            }
+        }
+    });
+
+    function changePage(p) {
+        if (p < 1 || p > lastPage) return;
+        const params = new URLSearchParams(window.location.search);
+        params.set('page', p.toString());
+        window.location.href = `${window.location.pathname}?${params.toString()}`;
+    }
+
+    function changeLimit(limit) {
+        if (typeof localStorage !== 'undefined') {
+            localStorage.setItem('sdo_list_limit', limit.toString());
+        }
+        const params = new URLSearchParams(window.location.search);
+        params.set('page', '1');
+        params.set('limit', limit.toString());
+        window.location.href = `${window.location.pathname}?${params.toString()}`;
+    }
 
     function getIntel(kingdomId) {
         return savedIntel[kingdomId] || null;
@@ -156,6 +192,43 @@
                     </tbody>
                 </table>
             </div>
+
+            <!-- Pagination Footer -->
+            <footer class="px-6 py-4 bg-black/45 border-t border-white/5 flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div class="text-[9px] font-black text-gray-600 uppercase tracking-widest">
+                    Sectors: {totalItems.toLocaleString()} &bull; Page {currentPage} / {lastPage}
+                </div>
+                <div class="flex items-center gap-6">
+                    <div class="flex items-center gap-2">
+                        <span class="text-[8px] font-black text-gray-600 uppercase tracking-widest">Show:</span>
+                        <select 
+                            value={currentLimit} 
+                            onchange={(e) => changeLimit(Number(e.target.value))} 
+                            class="bg-black/60 border border-white/10 rounded px-2 py-1.5 text-[9px] font-black text-cyan-400 font-mono focus:outline-none focus:border-cyan-500 transition-all cursor-pointer"
+                        >
+                            <option value={10}>10</option>
+                            <option value={20}>20</option>
+                            <option value={50}>50</option>
+                        </select>
+                    </div>
+                    <div class="flex gap-3">
+                        <button 
+                            onclick={() => changePage(currentPage - 1)} 
+                            disabled={currentPage <= 1} 
+                            class="px-4 py-2 bg-white/5 border border-white/10 text-[9px] font-black uppercase text-gray-400 rounded-xl hover:bg-cyan-600 hover:text-white transition-all disabled:opacity-10"
+                        >
+                            Previous
+                        </button>
+                        <button 
+                            onclick={() => changePage(currentPage + 1)} 
+                            disabled={currentPage >= lastPage} 
+                            class="px-4 py-2 bg-white/5 border border-white/10 text-[9px] font-black uppercase text-gray-400 rounded-xl hover:bg-cyan-600 hover:text-white transition-all disabled:opacity-10"
+                        >
+                            Next
+                        </button>
+                    </div>
+                </div>
+            </footer>
         </div>
 
     </main>

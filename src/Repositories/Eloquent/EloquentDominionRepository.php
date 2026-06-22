@@ -8,6 +8,7 @@ use Illuminate\Database\Capsule\Manager as Capsule;
 use sdo\Models\Dominion;
 use sdo\Repositories\Interfaces\DominionRepositoryInterface;
 use Illuminate\Support\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class EloquentDominionRepository implements DominionRepositoryInterface
 {
@@ -67,6 +68,14 @@ class EloquentDominionRepository implements DominionRepositoryInterface
             ->orderBy('credits', 'desc')
             ->orderBy('id', 'asc')
             ->get();
+    }
+
+    public function getBattlefieldListPaginated(int $page, int $perPage): LengthAwarePaginator
+    {
+        return Dominion::with('user')
+            ->orderBy('credits', 'desc')
+            ->orderBy('id', 'asc')
+            ->paginate($perPage, ['*'], 'page', $page);
     }
 
     public function count(): int

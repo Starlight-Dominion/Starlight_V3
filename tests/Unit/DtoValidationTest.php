@@ -7,6 +7,10 @@ namespace Tests\Unit;
 use PHPUnit\Framework\TestCase;
 use sdo\Dto\Settings\UpdateIdentityRequest;
 use sdo\Dto\Settings\UpdateCipherRequest;
+use sdo\Dto\Combat\TrainingRequest;
+use sdo\Dto\Combat\AttackRequest;
+use sdo\Dto\Bank\BankTransactionRequest;
+use sdo\Dto\Armory\ArmoryActionRequest;
 use sdo\Exceptions\ValidationException;
 
 class DtoValidationTest extends TestCase
@@ -159,5 +163,86 @@ class DtoValidationTest extends TestCase
             $this->assertArrayHasKey('current_password', $errors);
             throw $e;
         }
+    }
+
+    /**
+     * @group combat
+     */
+    public function testTrainingRequestHydratesWithCasting(): void
+    {
+        $payload = [
+            'unit_type' => 'soldiers',
+            'quantity' => '15'
+        ];
+
+        $dto = new TrainingRequest($payload);
+
+        $this->assertSame('soldiers', $dto->unit_type);
+        $this->assertSame(15, $dto->quantity);
+        $this->assertSame(['soldiers' => 15], $dto->units);
+    }
+
+    /**
+     * @group combat
+     */
+    public function testTrainingRequestHydratesBatchWithCasting(): void
+    {
+        $payload = [
+            'units' => [
+                'soldiers' => '15',
+                'guards' => '20',
+                'spies' => ''
+            ]
+        ];
+
+        $dto = new TrainingRequest($payload);
+
+        $this->assertSame(['soldiers' => 15, 'guards' => 20], $dto->units);
+    }
+
+    /**
+     * @group combat
+     */
+    public function testAttackRequestHydratesWithCasting(): void
+    {
+        $payload = [
+            'target_id' => '42',
+            'turns' => '5'
+        ];
+
+        $dto = new AttackRequest($payload);
+
+        $this->assertSame(42, $dto->target_id);
+        $this->assertSame(5, $dto->turns);
+    }
+
+    /**
+     * @group bank
+     */
+    public function testBankTransactionRequestHydratesWithCasting(): void
+    {
+        $payload = [
+            'amount' => '1000'
+        ];
+
+        $dto = new BankTransactionRequest($payload);
+
+        $this->assertSame(1000, $dto->amount);
+    }
+
+    /**
+     * @group armory
+     */
+    public function testArmoryActionRequestHydratesWithCasting(): void
+    {
+        $payload = [
+            'item_id' => '3',
+            'quantity' => '25'
+        ];
+
+        $dto = new ArmoryActionRequest($payload);
+
+        $this->assertSame(3, $dto->item_id);
+        $this->assertSame(25, $dto->quantity);
     }
 }

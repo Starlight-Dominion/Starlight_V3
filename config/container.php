@@ -88,6 +88,7 @@ $containerBuilder->addDefinitions([
     \sdo\Services\DiscordLinkService::class => DI\autowire(),
     \sdo\Services\RateLimitService::class => DI\autowire(),
     \sdo\Infrastructure\ApiAuthMiddleware::class => DI\autowire(),
+    \sdo\Infrastructure\PaginationMiddleware::class => DI\autowire(),
     \sdo\Infrastructure\TransactionManager::class => DI\autowire(),
 ]);
 

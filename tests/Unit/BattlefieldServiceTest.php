@@ -274,4 +274,34 @@ class BattlefieldServiceTest extends TestCase
         // Clamping check is internal, but we can verify it doesn't crash and returns the seeded one
         $this->assertCount(1, $list);
     }
+
+    public function testGetBattlefieldListPaginated(): void
+    {
+        // Seed 3 dominions
+        $u1 = User::create(['username' => 'u1p', 'email' => 'u1p@t.com', 'password' => 'p']);
+        $u1->dominion()->create(['name' => 'D1p', 'credits' => 1000]);
+
+        $u2 = User::create(['username' => 'u2p', 'email' => 'u2p@t.com', 'password' => 'p']);
+        $u2->dominion()->create(['name' => 'D2p', 'credits' => 2000]);
+
+        $u3 = User::create(['username' => 'u3p', 'email' => 'u3p@t.com', 'password' => 'p']);
+        $u3->dominion()->create(['name' => 'D3p', 'credits' => 3000]);
+
+        // Get Page 1 with Limit 2
+        $result = $this->battlefieldService->getBattlefieldListPaginated(1, 2);
+
+        $this->assertCount(2, $result['players']);
+        $this->assertEquals(3, $result['pagination']['total']);
+        $this->assertEquals(1, $result['pagination']['page']);
+        $this->assertEquals(2, $result['pagination']['limit']);
+
+        // Highest credits first: D3p (3000) then D2p (2000)
+        $this->assertEquals('D3p', $result['players'][0]['name']);
+        $this->assertEquals('D2p', $result['players'][1]['name']);
+
+        // Get Page 2 with Limit 2
+        $resultPage2 = $this->battlefieldService->getBattlefieldListPaginated(2, 2);
+        $this->assertCount(1, $resultPage2['players']);
+        $this->assertEquals('D1p', $resultPage2['players'][0]['name']);
+    }
 }

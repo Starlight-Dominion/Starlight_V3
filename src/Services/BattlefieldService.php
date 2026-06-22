@@ -45,6 +45,27 @@ class BattlefieldService
             ])->toArray();
     }
 
+    public function getBattlefieldListPaginated(int $page, int $perPage): array
+    {
+        $paginator = $this->dominionRepository->getBattlefieldListPaginated($page, $perPage);
+
+        return [
+            'players' => $paginator->map(fn($d) => [
+                'kingdom_id' => $d->id,
+                'name' => $d->name,
+                'username' => $d->user->username ?? 'Unknown',
+                'gold' => $d->credits,
+                'level' => $this->gameService->calculateLevel((int)$d->xp),
+                'race' => $d->race->name ?? 'Unknown'
+            ])->toArray(),
+            'pagination' => [
+                'total' => $paginator->total(),
+                'page' => $paginator->currentPage(),
+                'limit' => $paginator->perPage()
+            ]
+        ];
+    }
+
     public function executeAttack(int $attackerId, int $targetId, int $turns): array
     {
         return $this->transactionManager->transaction(function() use ($attackerId, $targetId, $turns) {

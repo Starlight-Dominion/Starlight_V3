@@ -60,6 +60,9 @@ switch ($routeInfo[0]) {
         $isApi = str_starts_with($uri, '/api/v1/');
         $apiKey = null;
 
+        // Execute Pagination Middleware to sanitize and validate page and limit inputs
+        $container->get(\sdo\Infrastructure\PaginationMiddleware::class)->handle();
+
         if ($isApi) {
             $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? null;
             $payload = $_POST;

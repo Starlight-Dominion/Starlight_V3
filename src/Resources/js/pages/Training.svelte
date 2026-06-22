@@ -62,33 +62,25 @@
         }
 
         try {
-            // For now, the backend handles one unit type per request or needs an update.
-            // Let's assume we need to process them or the backend can handle a batch.
-            // If the backend handles only one, we might need a loop, but let's try the first one 
-            // or assume a batch if the controller supports it.
-            // Looking at TrainingController.php, it takes 'unit_type' and 'quantity'.
-            // So we need to loop if there are multiple.
+            const formData = new FormData();
+            formData.append('_csrf', game.csrf);
             
             for (const [slug, qty] of trainingSet) {
-                const formData = new FormData();
-                formData.append('unit_type', slug); 
-                formData.append('quantity', qty);
-                formData.append('_csrf', game.csrf);
-
-                const res = await fetch('/combat/train', {
-                    method: 'POST',
-                    body: formData,
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                });
-                const data = await res.json();
-                if (!data.success) {
-                    message = data;
-                    loading = false;
-                    return;
-                }
+                formData.append(`units[${slug}]`, qty.toString());
             }
 
-            // If we reach here, all were successful
+            const res = await fetch('/combat/train', {
+                method: 'POST',
+                body: formData,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            const data = await res.json();
+            if (!data.success) {
+                message = data;
+                loading = false;
+                return;
+            }
+
             window.location.reload();
         } catch (e) {
             message = { success: false, message: "Neural link unstable. Mobilization aborted." };

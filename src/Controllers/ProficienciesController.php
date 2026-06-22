@@ -74,6 +74,16 @@ class ProficienciesController extends BaseController
                 throw new Exception("Allocation points cannot be negative.");
             }
 
+            if ($charisma < ($dominion->proficiency_charisma ?? 0) ||
+                $attack < ($dominion->proficiency_attack ?? 0) ||
+                $defense < ($dominion->proficiency_defense ?? 0) ||
+                $spyOffense < ($dominion->proficiency_spy_offense ?? 0) ||
+                $spyDefense < ($dominion->proficiency_spy_defense ?? 0) ||
+                $wealth < ($dominion->proficiency_wealth ?? 0)
+            ) {
+                throw new Exception("Committed proficiency points cannot be reduced or reallocated.");
+            }
+
             $totalRequested = $charisma + $attack + $defense + $spyOffense + $spyDefense + $wealth;
             $maxAllowed = $dominion->getPlayerLevel();
 
@@ -107,7 +117,7 @@ class ProficienciesController extends BaseController
 
             return [
                 'success' => true,
-                'message' => "Proficiency points successfully re-allocated."
+                'message' => "Proficiency points successfully allocated."
             ];
         });
     }

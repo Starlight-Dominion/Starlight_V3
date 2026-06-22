@@ -4,6 +4,7 @@
 
     let logs = $state([]);
     let page = $state(1);
+    let perPage = $state(typeof localStorage !== 'undefined' ? Number(localStorage.getItem('sdo_list_limit') || 50) : 50);
     let lastPage = $state(1);
     let total = $state(0);
     let loading = $state(false);
@@ -15,7 +16,8 @@
         loading = true;
         try {
             const params = new URLSearchParams({
-                page,
+                page: page.toString(),
+                per_page: perPage.toString(),
                 action: actionFilter,
                 admin_id: adminIdFilter
             });
@@ -42,6 +44,14 @@
     function changePage(p) {
         if (p < 1 || p > lastPage) return;
         page = p;
+        fetchLogs();
+    }
+
+    function handleLimitChange() {
+        if (typeof localStorage !== 'undefined') {
+            localStorage.setItem('sdo_list_limit', perPage.toString());
+        }
+        page = 1;
         fetchLogs();
     }
 
@@ -136,13 +146,27 @@
         </div>
 
         <!-- Pagination -->
-        <footer class="px-8 py-6 bg-cyan-950/20 border-t border-white/5 flex justify-between items-center">
+        <footer class="px-8 py-6 bg-cyan-950/20 border-t border-white/5 flex flex-col sm:flex-row justify-between items-center gap-4">
             <div class="text-[9px] font-black text-gray-600 uppercase tracking-widest">
                 Transmissions: {total.toLocaleString()} &bull; Page {page} / {lastPage}
             </div>
-            <div class="flex gap-4">
-                <button onclick={() => changePage(page - 1)} disabled={page <= 1} class="px-6 py-3 bg-white/5 border border-white/10 text-[9px] font-black uppercase text-gray-400 rounded-xl hover:bg-cyan-600 hover:text-white transition-all disabled:opacity-10">Previous</button>
-                <button onclick={() => changePage(page + 1)} disabled={page >= lastPage} class="px-6 py-3 bg-white/5 border border-white/10 text-[9px] font-black uppercase text-gray-400 rounded-xl hover:bg-cyan-600 hover:text-white transition-all disabled:opacity-10">Next</button>
+            <div class="flex items-center gap-6">
+                <div class="flex items-center gap-2">
+                    <span class="text-[8px] font-black text-gray-600 uppercase tracking-widest">Show:</span>
+                    <select 
+                        bind:value={perPage} 
+                        onchange={handleLimitChange} 
+                        class="bg-black/45 border border-white/10 rounded-xl px-4 py-2 text-[9px] font-black text-cyan-400 font-mono focus:outline-none focus:border-cyan-500 transition-all cursor-pointer"
+                    >
+                        <option value={10}>10</option>
+                        <option value={20}>20</option>
+                        <option value={50}>50</option>
+                    </select>
+                </div>
+                <div class="flex gap-4">
+                    <button onclick={() => changePage(page - 1)} disabled={page <= 1} class="px-6 py-3 bg-white/5 border border-white/10 text-[9px] font-black uppercase text-gray-400 rounded-xl hover:bg-cyan-600 hover:text-white transition-all disabled:opacity-10">Previous</button>
+                    <button onclick={() => changePage(page + 1)} disabled={page >= lastPage} class="px-6 py-3 bg-white/5 border border-white/10 text-[9px] font-black uppercase text-gray-400 rounded-xl hover:bg-cyan-600 hover:text-white transition-all disabled:opacity-10">Next</button>
+                </div>
             </div>
         </footer>
     </div>

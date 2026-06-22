@@ -29,9 +29,15 @@ class BattlefieldController extends BaseController
             $this->redirect('/login');
         }
 
+        $page = (int)($_GET['page'] ?? 1);
+        $limit = (int)($_GET['limit'] ?? 10);
+
+        $battlefield = $this->battlefieldService->getBattlefieldListPaginated($page, $limit);
+
         return $this->render('battlefield/index', [
             'title' => 'The Battlefield',
-            'players' => $this->battlefieldService->getBattlefieldList()
+            'players' => $battlefield['players'],
+            'pagination' => $battlefield['pagination']
         ]);
     }
 

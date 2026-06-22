@@ -101,6 +101,15 @@ class TrainingServiceTest extends TestCase
             'power_offense' => 10,
             'power_defense' => 5
         ]);
+
+        Unit::create([
+            'slug' => 'guards',
+            'name' => 'Guards',
+            'cost_credits' => 150,
+            'cost_citizens' => 1,
+            'power_offense' => 5,
+            'power_defense' => 15
+        ]);
     }
 
     public function testGetUnitConfig(): void
@@ -139,5 +148,68 @@ class TrainingServiceTest extends TestCase
         $this->expectExceptionMessage("Insufficient resources");
 
         $this->service->train($dominion->id, 'soldiers', 1);
+    }
+
+    public function testBatchTrainSuccess(): void
+    {
+        $user = User::create(['username' => 'player2', 'email' => 'p2@t.com', 'password' => 'p']);
+        $dominion = $user->dominion()->create(['name' => 'D2', 'credits' => 1000, 'citizens' => 100, 'turns' => 100]);
+
+        // Requesting 5 soldiers and 2 guards
+        // Credits cost: (5 * 100) + (2 * 150) = 500 + 300 = 800
+        // Citizens cost: (5 * 1) + (2 * 1) = 7
+        $result = $this->service->train($dominion->id, [
+            'soldiers' => 5,
+            'guards' => 2
+        ]);
+
+        $this->assertTrue($result['success']);
+        $dominion->refresh();
+        $this->assertEquals(200, $dominion->credits); // 1000 - 800
+        $this->assertEquals(93, $dominion->citizens); // 100 - 7
+
+        $soldiersUnit = Unit::where('slug', 'soldiers')->first();
+        $guardsUnit = Unit::where('slug', 'guards')->first();
+
+        $soldiersManpower = DominionManpower::where('dominion_id', $dominion->id)
+            ->where('unit_id', $soldiersUnit->id)
+            ->first();
+        $guardsManpower = DominionManpower::where('dominion_id', $dominion->id)
+            ->where('unit_id', $guardsUnit->id)
+            ->first();
+
+        $this->assertEquals(5, $soldiersManpower->total_quantity);
+        $this->assertEquals(2, $guardsManpower->total_quantity);
+    }
+
+    public function testBatchTrainInsufficientResourcesRollsBack(): void
+    {
+        $user = User::create(['username' => 'player3', 'email' => 'p3@t.com', 'password' => 'p']);
+        $dominion = $user->dominion()->create(['name' => 'D3', 'credits' => 700, 'citizens' => 100, 'turns' => 100]);
+
+        // Requesting 5 soldiers (500 credits) and 2 guards (300 credits) -> Total cost 800 credits.
+        // Dominion has only 700 credits.
+        $this->expectException(\Exception::class);
+        $this->expectExceptionMessage("Insufficient resources");
+
+        try {
+            $this->service->train($dominion->id, [
+                'soldiers' => 5,
+                'guards' => 2
+            ]);
+        } catch (\Exception $e) {
+            // Confirm nothing was trained (credits and citizens remained unchanged)
+            $dominion->refresh();
+            $this->assertEquals(700, $dominion->credits);
+            $this->assertEquals(100, $dominion->citizens);
+
+            $soldiersUnit = Unit::where('slug', 'soldiers')->first();
+            $soldiersManpower = DominionManpower::where('dominion_id', $dominion->id)
+                ->where('unit_id', $soldiersUnit->id)
+                ->first();
+            $this->assertNull($soldiersManpower);
+
+            throw $e;
+        }
     }
 }

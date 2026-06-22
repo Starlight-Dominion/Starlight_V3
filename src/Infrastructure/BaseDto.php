@@ -1,5 +1,4 @@
 <?php
-
 declare(strict_types=1);
 
 namespace sdo\Infrastructure;
@@ -7,6 +6,7 @@ namespace sdo\Infrastructure;
 use sdo\Exceptions\ValidationException;
 use ReflectionClass;
 use ReflectionProperty;
+use ReflectionNamedType;
 
 abstract class BaseDto
 {
@@ -40,7 +40,23 @@ abstract class BaseDto
         foreach ($properties as $property) {
             $name = $property->getName();
             if (array_key_exists($name, $data)) {
-                $property->setValue($this, $data[$name]);
+                $value = $data[$name];
+                $type = $property->getType();
+                if ($type instanceof ReflectionNamedType) {
+                    $typeName = $type->getName();
+                    if ($value !== null && $value !== '') {
+                        if ($typeName === 'int') {
+                            $value = (int)$value;
+                        } elseif ($typeName === 'float') {
+                            $value = (float)$value;
+                        } elseif ($typeName === 'bool') {
+                            $value = filter_var($value, FILTER_VALIDATE_BOOLEAN);
+                        } elseif ($typeName === 'string') {
+                            $value = (string)$value;
+                        }
+                    }
+                }
+                $property->setValue($this, $value);
             }
         }
     }

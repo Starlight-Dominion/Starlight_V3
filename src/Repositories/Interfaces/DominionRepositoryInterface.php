@@ -6,6 +6,7 @@ namespace sdo\Repositories\Interfaces;
 
 use sdo\Models\Dominion;
 use Illuminate\Support\Collection;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 interface DominionRepositoryInterface
 {
@@ -17,6 +18,7 @@ interface DominionRepositoryInterface
     public function incrementStats(int $id, array $stats): bool;
     public function decrementStats(int $id, array $stats): bool;
     public function getBattlefieldList(): Collection;
+    public function getBattlefieldListPaginated(int $page, int $perPage): LengthAwarePaginator;
     public function count(): int;
     public function sum(string $column): float;
     public function search(string $query, int $limit = 20): Collection;

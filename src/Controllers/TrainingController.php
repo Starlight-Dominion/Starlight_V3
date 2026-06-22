@@ -46,7 +46,7 @@ class TrainingController extends BaseController
             $request = new TrainingRequest($_POST);
             $dominion = $this->gameService->getDominionByUserId((int)$_SESSION['user_id']);
 
-            return $this->trainingService->train($dominion->id, $request->unit_type, $request->quantity);
+            return $this->trainingService->train($dominion->id, $request->units);
         });
     }
 }
